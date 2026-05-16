@@ -1,0 +1,190 @@
+const Order = require("../models/Order");
+const Product = require("../models/Product");
+const User = require("../models/User");
+const { isDatabaseConnected } = require("../config/db");
+const { orders, productRecords, storefront, users } = require("../data/memoryStore");
+const { asyncHandler } = require("../utils/asyncHandler");
+
+const getDashboardAnalytics = asyncHandler(async (_req, res) => {
+  if (isDatabaseConnected()) {
+    const [usersCount, productsCount, ordersCount, revenue, recentOrders] = await Promise.all([
+      User.countDocuments(),
+      Product.countDocuments(),
+      Order.countDocuments(),
+      Order.aggregate([{ $group: { _id: null, total: { $sum: "$totalAmount" } } }]),
+      Order.find().sort({ createdAt: -1 }).limit(5).populate("user", "name email"),
+    ]);
+
+    return res.json({
+      success: true,
+      analytics: {
+        usersCount,
+        productsCount,
+        ordersCount,
+        revenue: revenue[0]?.total || 0,
+        recentOrders,
+      },
+    });
+  }
+
+  const revenue = orders.reduce((sum, order) => sum + order.totalAmount, 0);
+
+  res.json({
+    success: true,
+    analytics: {
+      usersCount: users.length,
+      productsCount: productRecords.length,
+      ordersCount: orders.length,
+      revenue,
+      recentOrders: orders.slice(0, 5).map((order) => ({
+        ...order,
+        user: users.find((user) => user._id === order.user),
+      })),
+    },
+  });
+});
+
+const listOrders = asyncHandler(async (_req, res) => {
+  if (isDatabaseConnected()) {
+    const items = await Order.find().populate("user", "name email").sort({ createdAt: -1 });
+    return res.json({ success: true, orders: items });
+  }
+
+  const hydrated = orders.map((order) => ({
+    ...order,
+    user: users.find((user) => user._id === order.user),
+  }));
+  res.json({ success: true, orders: hydrated });
+});
+
+const updateOrderStatus = asyncHandler(async (req, res) => {
+  const { status, trackingNumber } = req.body;
+
+  if (isDatabaseConnected()) {
+    const order = await Order.findByIdAndUpdate(
+      req.params.id,
+      { orderStatus: status, trackingNumber },
+      { new: true, runValidators: true },
+    ).populate("user", "name email");
+    if (!order) {
+      const error = new Error("Order not found");
+      error.statusCode = 404;
+      throw error;
+    }
+    return res.json({ success: true, order });
+  }
+
+  const order = orders.find((item) => item._id === req.params.id);
+  if (!order) {
+    const error = new Error("Order not found");
+    error.statusCode = 404;
+    throw error;
+  }
+  order.orderStatus = status;
+  order.trackingNumber = trackingNumber || "";
+  order.updatedAt = new Date().toISOString();
+  res.json({ success: true, order });
+});
+
+const listUsers = asyncHandler(async (_req, res) => {
+  if (isDatabaseConnected()) {
+    const items = await User.find().select("-password").sort({ createdAt: -1 });
+    return res.json({ success: true, users: items });
+  }
+
+  const safeUsers = users.map(({ password, ...user }) => user);
+  res.json({ success: true, users: safeUsers });
+});
+
+const deleteUser = asyncHandler(async (req, res) => {
+  if (isDatabaseConnected()) {
+    const user = await User.findByIdAndDelete(req.params.id);
+    if (!user) {
+      const error = new Error("User not found");
+      error.statusCode = 404;
+      throw error;
+    }
+    await Order.deleteMany({ user: req.params.id });
+    return res.json({ success: true, message: "User deleted" });
+  }
+
+  const index = users.findIndex((item) => item._id === req.params.id);
+  if (index === -1) {
+    const error = new Error("User not found");
+    error.statusCode = 404;
+    throw error;
+  }
+  users.splice(index, 1);
+  for (let orderIndex = orders.length - 1; orderIndex >= 0; orderIndex -= 1) {
+    if (orders[orderIndex].user === req.params.id) {
+      orders.splice(orderIndex, 1);
+    }
+  }
+  res.json({ success: true, message: "User deleted" });
+});
+
+const getUserOrderSummary = asyncHandler(async (req, res) => {
+  if (isDatabaseConnected()) {
+    const user = await User.findById(req.params.id).select("-password");
+    if (!user) {
+      const error = new Error("User not found");
+      error.statusCode = 404;
+      throw error;
+    }
+    const userOrders = await Order.find({ user: req.params.id }).sort({ createdAt: -1 }).limit(5);
+    const totals = await Order.aggregate([
+      { $match: { user: user._id } },
+      { $group: { _id: "$user", totalSpend: { $sum: "$totalAmount" }, totalOrders: { $sum: 1 } } },
+    ]);
+    return res.json({
+      success: true,
+      summary: {
+        user,
+        totalOrders: totals[0]?.totalOrders || 0,
+        totalSpend: totals[0]?.totalSpend || 0,
+        recentOrders: userOrders,
+      },
+    });
+  }
+
+  const user = users.find((item) => item._id === req.params.id);
+  if (!user) {
+    const error = new Error("User not found");
+    error.statusCode = 404;
+    throw error;
+  }
+  const userOrders = orders.filter((item) => item.user === req.params.id).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  const { password, ...safeUser } = user;
+  res.json({
+    success: true,
+    summary: {
+      user: safeUser,
+      totalOrders: userOrders.length,
+      totalSpend: userOrders.reduce((sum, order) => sum + (order.totalAmount || 0), 0),
+      recentOrders: userOrders.slice(0, 5),
+    },
+  });
+});
+
+const updateHomeConfig = asyncHandler(async (req, res) => {
+  storefront.homeConfig = {
+    ...storefront.homeConfig,
+    ...req.body,
+  };
+
+  res.json({
+    success: true,
+    message: "Homepage content saved",
+    config: storefront.homeConfig,
+  });
+});
+
+module.exports = {
+  getDashboardAnalytics,
+  listOrders,
+  updateOrderStatus,
+  listUsers,
+  deleteUser,
+  getUserOrderSummary,
+  updateHomeConfig,
+};
