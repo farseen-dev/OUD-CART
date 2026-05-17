@@ -1,7 +1,6 @@
 const Product = require("../models/Product");
 const Review = require("../models/Review");
 const { isDatabaseConnected } = require("../config/db");
-const { makeId, productRecords, reviews } = require("../data/memoryStore");
 const { asyncHandler } = require("../utils/asyncHandler");
 const { serializeProduct } = require("../utils/productSerializer");
 const { slugify } = require("../utils/slugify");
@@ -12,26 +11,55 @@ function generateSku(title, productType) {
   return `${prefix}-${base}-${Date.now().toString().slice(-6)}`;
 }
 
+function parseSizeVolume(label = "") {
+  const match = String(label).trim().match(/(\d+(?:\.\d+)?)\s*ml/i);
+  return match ? Number(match[1]) : null;
+}
+
+function roundCurrency(value) {
+  return Math.max(0, Math.round(Number(value) || 0));
+}
+
+function deriveSizePricing(label, baseLabel, basePrice = 0, baseDiscountPrice = 0) {
+  const volume = parseSizeVolume(label);
+  const baseVolume = parseSizeVolume(baseLabel);
+  if (!volume || !baseVolume) {
+    return {
+      price: roundCurrency(basePrice),
+      discountPrice: roundCurrency(baseDiscountPrice),
+    };
+  }
+
+  const ratio = volume / baseVolume;
+  return {
+    price: roundCurrency(Number(basePrice || 0) * ratio),
+    discountPrice: baseDiscountPrice > 0 ? roundCurrency(Number(baseDiscountPrice || 0) * ratio) : 0,
+  };
+}
+
 function normalizeSizeOptions(items = [], fallbackSize = "100ml", fallbackStock = 0, fallbackPrice = 0, fallbackDiscountPrice = 0) {
   const normalized = (items || [])
     .map((item) => ({
       label: item.label?.trim() || "",
-      price: Number(item.price || 0),
-      discountPrice: Number(item.discountPrice || 0),
       stock: Number(item.stock || 0),
     }))
     .filter((item) => item.label);
 
-  return normalized.length
+  const sizeOptions = normalized.length
     ? normalized
     : [
         {
           label: fallbackSize,
-          price: Number(fallbackPrice || 0),
-          discountPrice: Number(fallbackDiscountPrice || 0),
           stock: Number(fallbackStock || 0),
         },
       ];
+
+  const baseLabel = sizeOptions[0]?.label || fallbackSize;
+
+  return sizeOptions.map((item) => ({
+    ...item,
+    ...deriveSizePricing(item.label, baseLabel, fallbackPrice, fallbackDiscountPrice),
+  }));
 }
 
 function normalizePurchaseOptions(body = {}, title = "") {
@@ -120,38 +148,26 @@ async function ensureUniqueSlug(Model, title, excludeId) {
 }
 
 async function getProductSalesSummary() {
-  if (isDatabaseConnected()) {
-    const Order = require("../models/Order");
-    const sales = await Order.aggregate([
-      { $unwind: "$items" },
-      {
-        $group: {
-          _id: "$items.product",
-          unitsSold: { $sum: "$items.quantity" },
-        },
-      },
-      { $sort: { unitsSold: -1 } },
-    ]);
-
-    return sales.map((item) => ({
-      productId: String(item._id),
-      unitsSold: Number(item.unitsSold || 0),
-    }));
+  if (!isDatabaseConnected()) {
+    return [];
   }
 
-  const { orders } = require("../data/memoryStore");
-  const salesMap = new Map();
+  const Order = require("../models/Order");
+  const sales = await Order.aggregate([
+    { $unwind: "$items" },
+    {
+      $group: {
+        _id: "$items.product",
+        unitsSold: { $sum: "$items.quantity" },
+      },
+    },
+    { $sort: { unitsSold: -1 } },
+  ]);
 
-  orders.forEach((order) => {
-    (order.items || []).forEach((item) => {
-      const current = salesMap.get(item.product) || 0;
-      salesMap.set(item.product, current + Number(item.quantity || 0));
-    });
-  });
-
-  return [...salesMap.entries()]
-    .map(([productId, unitsSold]) => ({ productId: String(productId), unitsSold }))
-    .sort((a, b) => b.unitsSold - a.unitsSold);
+  return sales.map((item) => ({
+    productId: String(item._id),
+    unitsSold: Number(item.unitsSold || 0),
+  }));
 }
 
 const listProducts = asyncHandler(async (req, res) => {
@@ -167,47 +183,37 @@ const listProducts = asyncHandler(async (req, res) => {
     limit,
     sort = "latest",
   } = req.query;
+  if (!isDatabaseConnected()) {
+    return res.json({ success: true, count: 0, products: [] });
+  }
+
   let items = [];
   const salesSummary = await getProductSalesSummary();
   const topSellingIds = new Set(salesSummary.slice(0, 4).filter((item) => item.unitsSold > 0).map((item) => item.productId));
 
-  if (isDatabaseConnected()) {
-    const query = {};
-    if (featured === "true") query.featured = true;
-    if (newArrival === "true") query.newArrival = true;
-    if (category) query.category = category;
-    if (productType === "original") {
-      query.$or = [{ productType: "original" }, { originalPerfume: true }, { "purchaseOptions.type": "original" }];
-    }
-    if (productType === "inspired") {
-      query.$or = [{ productType: "inspired" }, { inspiredPerfume: true }, { "purchaseOptions.type": "inspired" }];
-    }
-    if (brand) query.brand = brand;
-    if (gender) query.gender = gender;
-    if (search) query.title = { $regex: search, $options: "i" };
-
-    const sortMap = {
-      latest: { createdAt: -1 },
-      price_asc: { price: 1 },
-      price_desc: { price: -1 },
-      rating: { rating: -1 },
-    };
-
-    items = await Product.find(query)
-      .sort(sortMap[sort] || sortMap.latest);
-  } else {
-    items = productRecords.filter((item) => {
-      if (featured === "true" && !item.featured) return false;
-      if (newArrival === "true" && !item.newArrival) return false;
-      if (category && item.category !== category) return false;
-      if (productType === "original" && !(item.originalPerfume || item.productType === "original" || item.purchaseOptions?.some((option) => option.type === "original"))) return false;
-      if (productType === "inspired" && !(item.inspiredPerfume || item.productType === "inspired" || item.purchaseOptions?.some((option) => option.type === "inspired"))) return false;
-      if (brand && item.brand !== brand) return false;
-      if (gender && item.gender !== gender) return false;
-      if (search && !item.title.toLowerCase().includes(search.toLowerCase())) return false;
-      return true;
-    });
+  const query = {};
+  if (featured === "true") query.featured = true;
+  if (newArrival === "true") query.newArrival = true;
+  if (category) query.category = category;
+  if (productType === "original") {
+    query.$or = [{ productType: "original" }, { originalPerfume: true }, { "purchaseOptions.type": "original" }];
   }
+  if (productType === "inspired") {
+    query.$or = [{ productType: "inspired" }, { inspiredPerfume: true }, { "purchaseOptions.type": "inspired" }];
+  }
+  if (brand) query.brand = brand;
+  if (gender) query.gender = gender;
+  if (search) query.title = { $regex: search, $options: "i" };
+
+  const sortMap = {
+    latest: { createdAt: -1 },
+    price_asc: { price: 1 },
+    price_desc: { price: -1 },
+    rating: { rating: -1 },
+  };
+
+  items = await Product.find(query)
+    .sort(sortMap[sort] || sortMap.latest);
 
   if (topSelling === "true") {
     items = items.filter((item) => topSellingIds.has(String(item._id)));
@@ -227,22 +233,17 @@ const listProducts = asyncHandler(async (req, res) => {
 });
 
 const getProductBySlug = asyncHandler(async (req, res) => {
-  let product;
+  if (!isDatabaseConnected()) {
+    const error = new Error("Database is not connected");
+    error.statusCode = 503;
+    throw error;
+  }
+
+  let product = await Product.findOne({ slug: req.params.slug });
   let productReviews = [];
 
-  if (isDatabaseConnected()) {
-    product = await Product.findOne({ slug: req.params.slug });
-    if (product) {
-      productReviews = await Review.find({ product: product._id }).populate("user", "name");
-    }
-  } else {
-    product = productRecords.find((item) => item.slug === req.params.slug);
-    productReviews = reviews
-      .filter((item) => item.product === product?._id)
-      .map((review) => ({
-        ...review,
-        user: { _id: review.user, name: "Verified Client" },
-      }));
+  if (product) {
+    productReviews = await Review.find({ product: product._id }).populate("user", "name");
   }
 
   if (!product) {
@@ -255,18 +256,10 @@ const getProductBySlug = asyncHandler(async (req, res) => {
   const topSellingIds = new Set(salesSummary.slice(0, 4).filter((item) => item.unitsSold > 0).map((item) => item.productId));
 
   const relatedProducts = (
-    isDatabaseConnected()
-      ? await Product.find({
-          _id: { $ne: product._id },
-          $or: [{ category: product.category }, { brand: product.brand }, { productType: product.productType }],
-        }).limit(4)
-      : productRecords
-          .filter(
-            (item) =>
-              item.slug !== req.params.slug &&
-              (item.category === product.category || item.brand === product.brand || item.productType === product.productType),
-          )
-          .slice(0, 4)
+    await Product.find({
+      _id: { $ne: product._id },
+      $or: [{ category: product.category }, { brand: product.brand }, { productType: product.productType }],
+    }).limit(4)
   ).map((item) => serializeProduct(item, { topSelling: topSellingIds.has(String(item._id)) }));
 
   return res.json({
@@ -278,99 +271,67 @@ const getProductBySlug = asyncHandler(async (req, res) => {
 });
 
 const createProduct = asyncHandler(async (req, res) => {
-  const normalizedPayload = buildProductPayload(req.body);
-
-  if (isDatabaseConnected()) {
-    const payload = {
-      ...normalizedPayload,
-      slug: await ensureUniqueSlug(Product, normalizedPayload.title || normalizedPayload.name),
-      badge: req.body.badge || undefined,
-    };
-    delete payload.topSelling;
-    const product = await Product.create(payload);
-    return res.status(201).json({ success: true, product: serializeProduct(product) });
+  if (!isDatabaseConnected()) {
+    const error = new Error("Database is not connected");
+    error.statusCode = 503;
+    throw error;
   }
 
-  const product = {
-    _id: makeId("product"),
+  const normalizedPayload = buildProductPayload(req.body);
+  const payload = {
     ...normalizedPayload,
-    images: req.body.images?.length ? req.body.images : [req.body.image].filter(Boolean),
-    slug: slugify(normalizedPayload.title || req.body.slug || ""),
-    topSelling: false,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    slug: await ensureUniqueSlug(Product, normalizedPayload.title || normalizedPayload.name),
+    badge: req.body.badge || undefined,
   };
-  productRecords.unshift(product);
+  delete payload.topSelling;
+  const product = await Product.create(payload);
   return res.status(201).json({ success: true, product: serializeProduct(product) });
 });
 
 const updateProduct = asyncHandler(async (req, res) => {
-  const normalizedPayload = buildProductPayload(req.body);
-
-  if (isDatabaseConnected()) {
-    const payload = {
-      ...normalizedPayload,
-    };
-    delete payload.topSelling;
-    if (req.body.title || req.body.name) {
-      payload.slug = await ensureUniqueSlug(Product, req.body.title || req.body.name, req.params.id);
-    }
-    const product = await Product.findByIdAndUpdate(req.params.id, payload, {
-      new: true,
-      runValidators: true,
-    });
-
-    if (!product) {
-      const error = new Error("Product not found");
-      error.statusCode = 404;
-      throw error;
-    }
-
-    return res.json({ success: true, product: serializeProduct(product) });
+  if (!isDatabaseConnected()) {
+    const error = new Error("Database is not connected");
+    error.statusCode = 503;
+    throw error;
   }
 
-  const index = productRecords.findIndex((item) => item._id === req.params.id);
-  const existing = productRecords[index];
+  const normalizedPayload = buildProductPayload(req.body);
+  const payload = {
+    ...normalizedPayload,
+  };
+  delete payload.topSelling;
+  if (req.body.title || req.body.name) {
+    payload.slug = await ensureUniqueSlug(Product, req.body.title || req.body.name, req.params.id);
+  }
+  const product = await Product.findByIdAndUpdate(req.params.id, payload, {
+    new: true,
+    runValidators: true,
+  });
 
-  if (index === -1 || !existing) {
+  if (!product) {
     const error = new Error("Product not found");
     error.statusCode = 404;
     throw error;
   }
 
-  const updated = {
-    ...existing,
-    ...normalizedPayload,
-    slug: req.body.title || req.body.name ? slugify(req.body.title || req.body.name) : existing.slug,
-    images: req.body.images?.length ? req.body.images : existing.images,
-    topSelling: existing.topSelling,
-    updatedAt: new Date().toISOString(),
-  };
-  productRecords[index] = updated;
-  res.json({ success: true, product: serializeProduct(updated) });
+  return res.json({ success: true, product: serializeProduct(product) });
 });
 
 const deleteProduct = asyncHandler(async (req, res) => {
-  if (isDatabaseConnected()) {
-    const product = await Product.findByIdAndDelete(req.params.id);
-    if (!product) {
-      const error = new Error("Product not found");
-      error.statusCode = 404;
-      throw error;
-    }
-
-    return res.json({ success: true, message: "Product deleted" });
+  if (!isDatabaseConnected()) {
+    const error = new Error("Database is not connected");
+    error.statusCode = 503;
+    throw error;
   }
 
-  const index = productRecords.findIndex((item) => item._id === req.params.id);
-  if (index === -1) {
+  const product = await Product.findByIdAndDelete(req.params.id);
+  if (!product) {
     const error = new Error("Product not found");
     error.statusCode = 404;
     throw error;
   }
 
-  productRecords.splice(index, 1);
-  res.json({ success: true, message: "Product deleted" });
+  return res.json({ success: true, message: "Product deleted" });
 });
 
 module.exports = {

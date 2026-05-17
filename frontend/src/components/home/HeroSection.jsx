@@ -1,11 +1,11 @@
 import { motion } from "framer-motion";
 import { FiArrowRight, FiAward, FiClock, FiGlobe, FiStar } from "react-icons/fi";
-import { homeConfig as fallbackHomeConfig, stats } from "../../data/mockData";
+import { stats } from "../../data/mockData";
 import { useStore } from "../../contexts/StoreContext";
 
 export function HeroSection() {
   const { homeConfig } = useStore();
-  const config = homeConfig || fallbackHomeConfig;
+  const config = homeConfig || {};
   const statIcons = [FiAward, FiGlobe, FiClock, FiStar];
 
   return (
@@ -78,11 +78,11 @@ export function HeroSection() {
         </div>
 
         <div className="relative pt-6 lg:pt-0">
-          <div className="luxury-card relative overflow-hidden p-4" data-fade-mask>
+          <div className="luxury-card relative mx-auto w-full max-w-[960px] overflow-hidden p-4" data-fade-mask>
             <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.06),transparent_40%,rgba(0,0,0,0.12))]" />
-            <div className="relative overflow-hidden rounded-[28px]">
+            <div className="relative aspect-video overflow-hidden rounded-[28px]">
               <video
-                className="h-[72vh] w-full object-cover"
+                className="h-full w-full object-cover"
                 autoPlay
                 muted
                 loop

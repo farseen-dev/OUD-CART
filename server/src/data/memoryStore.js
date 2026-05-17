@@ -1,5 +1,5 @@
 const bcrypt = require("bcryptjs");
-const { categories, products, homeConfig } = require("./sampleData");
+const { categories, products } = require("./sampleData");
 
 function makeId(prefix) {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
@@ -124,7 +124,7 @@ const wishlists = [
 ];
 
 const storefront = {
-  homeConfig: { ...homeConfig },
+  homeConfig: {},
   contacts: [],
   subscribers: [],
 };

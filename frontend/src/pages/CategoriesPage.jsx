@@ -1,5 +1,4 @@
 import { Link } from "react-router";
-import { PageHero } from "../components/common/PageHero";
 import { useStore } from "../contexts/StoreContext";
 
 export function CategoriesPage() {
@@ -16,27 +15,28 @@ export function CategoriesPage() {
 
   return (
     <section className="page-shell py-14">
-      <PageHero
-        eyebrow="Categories"
-        title="Curated fragrance worlds spanning original maisons and inspired signatures."
-        copy="Browse the catalog through perfume families that feel more like editorial collections than utility filters."
-      />
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+      <div className="mx-auto max-w-4xl text-center">
+        <p className="text-[11px] uppercase tracking-[0.34em] text-[#c79d63]">Categories</p>
+        <h1 className="mt-4 font-display text-4xl text-[#fff7eb] sm:text-5xl">Shop by fragrance family</h1>
+        <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-white/62 sm:text-base">
+          Simple category groups to help customers find the right collection faster.
+        </p>
+      </div>
+      <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {categories.map((category) => (
-          <Link key={category.name} to={`/shop?category=${encodeURIComponent(category.name)}`} className="luxury-card group overflow-hidden">
-            <div className="relative h-72 overflow-hidden">
-              <img
-                src={category.image}
-                alt={category.name}
-                className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent,rgba(0,0,0,0.72))]" />
+          <Link
+            key={category.name}
+            to={`/shop?category=${encodeURIComponent(category.name)}`}
+            className="group border border-white/10 bg-[rgba(255,255,255,0.02)] p-6 transition hover:border-[#c79d63]/28 hover:bg-[rgba(255,255,255,0.04)]"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.28em] text-[#c79d63]">{category.productType || "collection"}</p>
+                <h2 className="mt-3 font-display text-3xl text-[#fff7eb]">{category.name}</h2>
+              </div>
+              <span className="text-sm text-white/45">{String(category.count).padStart(2, "0")}</span>
             </div>
-            <div className="p-6">
-              <p className="text-xs uppercase tracking-[0.32em] text-[#c6a15b]">{category.productType || "collection"}</p>
-              <h2 className="mt-3 font-display text-4xl">{category.name}</h2>
-              <p className="mt-3 text-sm text-white/60">{category.count} products</p>
-            </div>
+            <p className="mt-8 text-sm text-white/58">View {category.count} products</p>
           </Link>
         ))}
       </div>

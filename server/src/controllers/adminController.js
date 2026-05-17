@@ -1,5 +1,6 @@
 const Order = require("../models/Order");
 const Product = require("../models/Product");
+const Storefront = require("../models/Storefront");
 const User = require("../models/User");
 const { isDatabaseConnected } = require("../config/db");
 const { orders, productRecords, storefront, users } = require("../data/memoryStore");
@@ -166,10 +167,64 @@ const getUserOrderSummary = asyncHandler(async (req, res) => {
   });
 });
 
+function normalizeHomeConfigPayload(body = {}) {
+  const normalized = {};
+
+  if ("heroTitle" in body) normalized.heroTitle = String(body.heroTitle || "").trim();
+  if ("heroSubtitle" in body) normalized.heroSubtitle = String(body.heroSubtitle || "").trim();
+  if ("heroVideoUrl" in body) normalized.heroVideoUrl = String(body.heroVideoUrl || "").trim();
+  if ("heroPosterUrl" in body) normalized.heroPosterUrl = String(body.heroPosterUrl || "").trim();
+  if ("legacySectionImage" in body) normalized.legacySectionImage = String(body.legacySectionImage || "").trim();
+  if ("featuredSlugs" in body) {
+    normalized.featuredSlugs = Array.isArray(body.featuredSlugs)
+      ? body.featuredSlugs.map((item) => String(item || "").trim()).filter(Boolean)
+      : [];
+  }
+  if ("heroSlides" in body) {
+    normalized.heroSlides = Array.isArray(body.heroSlides)
+      ? body.heroSlides
+          .map((slide) => ({
+            image: String(slide?.image || "").trim(),
+            eyebrow: String(slide?.eyebrow || "").trim(),
+            title: String(slide?.title || "").trim(),
+            subtitle: String(slide?.subtitle || "").trim(),
+          }))
+          .filter((slide) => slide.image || slide.title || slide.subtitle || slide.eyebrow)
+      : [];
+  }
+
+  return normalized;
+}
+
 const updateHomeConfig = asyncHandler(async (req, res) => {
+  const payload = normalizeHomeConfigPayload(req.body);
+
+  if (isDatabaseConnected()) {
+    const settings = await Storefront.findOneAndUpdate(
+      { key: "primary" },
+      {
+        $set: Object.fromEntries(
+          Object.entries(payload).map(([key, value]) => [`homeConfig.${key}`, value]),
+        ),
+        $setOnInsert: { key: "primary" },
+      },
+      {
+        new: true,
+        upsert: true,
+        runValidators: true,
+      },
+    );
+
+    return res.json({
+      success: true,
+      message: "Homepage content saved",
+      config: settings.homeConfig || {},
+    });
+  }
+
   storefront.homeConfig = {
     ...storefront.homeConfig,
-    ...req.body,
+    ...payload,
   };
 
   res.json({

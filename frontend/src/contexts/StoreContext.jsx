@@ -1,24 +1,54 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { homeConfig as fallbackHomeConfig, perfumes as fallbackPerfumes } from "../data/mockData";
 import { api, extractErrorMessage } from "../services/api";
 import { useAuth } from "./AuthContext";
 
 const StoreContext = createContext(null);
 
+function parseSizeVolume(label = "") {
+  const match = String(label).trim().match(/(\d+(?:\.\d+)?)\s*ml/i);
+  return match ? Number(match[1]) : null;
+}
+
+function roundCurrency(value) {
+  return Math.max(0, Math.round(Number(value) || 0));
+}
+
+function deriveSizePricing(label, baseLabel, basePrice = 0, baseDiscountPrice = 0) {
+  const volume = parseSizeVolume(label);
+  const baseVolume = parseSizeVolume(baseLabel);
+
+  if (!volume || !baseVolume) {
+    return {
+      price: roundCurrency(basePrice),
+      discountPrice: roundCurrency(baseDiscountPrice),
+    };
+  }
+
+  const ratio = volume / baseVolume;
+  return {
+    price: roundCurrency(Number(basePrice || 0) * ratio),
+    discountPrice: baseDiscountPrice > 0 ? roundCurrency(Number(baseDiscountPrice || 0) * ratio) : 0,
+  };
+}
+
 function normalizeSizeOptions(items = [], fallbackSize = "", fallbackStock = 0, fallbackPrice = 0, fallbackDiscountPrice = 0) {
   if (items?.length) {
-    return items
+    const normalized = items
       .map((item) => ({
         label: item.label || "",
-        price: Number(item.price ?? fallbackPrice ?? 0),
-        discountPrice: Number(item.discountPrice ?? fallbackDiscountPrice ?? 0),
         stock: Number(item.stock ?? 0),
       }))
       .filter((item) => item.label);
+    const baseLabel = normalized[0]?.label || fallbackSize;
+
+    return normalized.map((item) => ({
+      ...item,
+      ...deriveSizePricing(item.label, baseLabel, fallbackPrice, fallbackDiscountPrice),
+    }));
   }
 
   return fallbackSize
-    ? [{ label: fallbackSize, price: Number(fallbackPrice ?? 0), discountPrice: Number(fallbackDiscountPrice ?? 0), stock: Number(fallbackStock ?? 0) }]
+    ? [{ label: fallbackSize, stock: Number(fallbackStock ?? 0), ...deriveSizePricing(fallbackSize, fallbackSize, fallbackPrice, fallbackDiscountPrice) }]
     : [];
 }
 
@@ -87,7 +117,7 @@ function normalizeProduct(product) {
 export function StoreProvider({ children }) {
   const { user, setUser, isAuthenticated } = useAuth();
   const [products, setProducts] = useState([]);
-  const [homeConfig, setHomeConfig] = useState(fallbackHomeConfig);
+  const [homeConfig, setHomeConfig] = useState({});
   const [cart, setCart] = useState(() => {
     const stored = localStorage.getItem("noir-oudh-cart");
     return stored ? JSON.parse(stored) : [];
@@ -117,7 +147,7 @@ export function StoreProvider({ children }) {
           api.get("/products"),
           api.get("/storefront/home"),
         ]);
-        setProducts((productsData.products || fallbackPerfumes).map(normalizeProduct));
+        setProducts((productsData.products || []).map(normalizeProduct));
         if (homeData.config) {
           setHomeConfig((current) => ({
             ...current,
@@ -131,7 +161,8 @@ export function StoreProvider({ children }) {
           }));
         }
       } catch (_error) {
-        setProducts(fallbackPerfumes.map(normalizeProduct));
+        setProducts([]);
+        setHomeConfig({});
       } finally {
         setIsBootstrapping(false);
       }

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { FiHeart, FiSearch, FiShoppingBag, FiUser } from "react-icons/fi";
+import { FiArrowLeft, FiHeart, FiSearch, FiShoppingBag, FiUser, FiX } from "react-icons/fi";
 import { NavLink, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../../contexts/AuthContext";
 import { useStore } from "../../contexts/StoreContext";
+import { formatPrice } from "../../utils/format";
 import { Footer } from "./Footer";
 
 const navItems = [
@@ -13,9 +14,148 @@ const navItems = [
   { label: "Contact", to: "/contact" },
 ];
 
+function CartDrawer({ isOpen, onClose }) {
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
+  const { cart, updateCartQuantity } = useStore();
+  const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[70]">
+      <button
+        type="button"
+        aria-label="Close cart"
+        className="absolute inset-0 bg-black/55"
+        onClick={onClose}
+      />
+      <aside className="absolute right-0 top-0 flex h-full w-full max-w-[420px] flex-col border-l border-black/10 bg-white text-[#111827] shadow-[0_20px_80px_rgba(0,0,0,0.35)]">
+        <div className="flex items-center gap-3 border-b border-black/10 px-5 py-5">
+          <button type="button" onClick={onClose} className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#111827] transition hover:bg-black/5">
+            <FiArrowLeft size={20} />
+          </button>
+          <h2 className="text-2xl font-semibold">Bag</h2>
+        </div>
+
+        {!cart.length ? (
+          <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
+            <div className="flex h-28 w-28 items-center justify-center rounded-[32px] bg-[#fbe6e2] text-[#f36c6c]">
+              <FiShoppingBag size={40} />
+            </div>
+            <h3 className="mt-8 text-4xl font-semibold leading-tight text-[#001b44]">Your Shopping Bag is Empty</h3>
+            <p className="mt-5 max-w-xs text-lg leading-8 text-[#4b5563]">
+              This feels too light. Go on, add all your favourites.
+            </p>
+            <button
+              type="button"
+              className="mt-8 rounded-xl bg-[#e6006e] px-8 py-4 text-lg font-semibold text-white transition hover:bg-[#cc005f]"
+              onClick={() => {
+                onClose();
+                navigate("/shop");
+              }}
+            >
+              Start Shopping
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="flex-1 overflow-y-auto px-5 py-5">
+              <div className="space-y-4">
+                {cart.map((item) => (
+                  <article
+                    key={`${item.productId}-${item.purchaseType || "default"}-${item.sizeLabel || "default"}`}
+                    className="rounded-2xl border border-black/10 bg-[#faf8f6] p-4"
+                  >
+                    <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-4">
+                      <img src={item.image} alt={item.name} className="h-[92px] w-[72px] rounded-xl object-cover" />
+                      <div className="min-w-0">
+                        <p className="line-clamp-2 text-base font-semibold text-[#111827]">{item.name}</p>
+                        <div className="mt-2 flex flex-wrap gap-2 text-[10px] uppercase tracking-[0.18em] text-[#6b7280]">
+                          {item.purchaseLabel ? <span className="rounded-full border border-black/10 px-2 py-1">{item.purchaseLabel}</span> : null}
+                          {item.sizeLabel ? <span className="rounded-full border border-black/10 px-2 py-1">{item.sizeLabel}</span> : null}
+                        </div>
+                        <div className="mt-3 flex items-center justify-between gap-3">
+                          <div className="inline-flex items-center rounded-full border border-black/10 bg-white">
+                            <button
+                              type="button"
+                              className="inline-flex h-9 w-9 items-center justify-center text-[#111827] transition hover:bg-black/5"
+                              onClick={() => updateCartQuantity(item.productId, item.quantity - 1, item.sizeLabel || "", item.purchaseType || "")}
+                            >
+                              -
+                            </button>
+                            <span className="min-w-8 text-center text-sm font-medium text-[#111827]">{String(item.quantity).padStart(2, "0")}</span>
+                            <button
+                              type="button"
+                              className="inline-flex h-9 w-9 items-center justify-center text-[#111827] transition hover:bg-black/5"
+                              onClick={() => updateCartQuantity(item.productId, item.quantity + 1, item.sizeLabel || "", item.purchaseType || "")}
+                            >
+                              +
+                            </button>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-xs text-[#6b7280]">{formatPrice(item.price)} each</p>
+                            <p className="text-xl font-semibold text-[#111827]">{formatPrice(item.price * item.quantity)}</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+
+            <div className="border-t border-black/10 px-5 py-5">
+              <div className="space-y-3 text-sm text-[#4b5563]">
+                <div className="flex items-center justify-between">
+                  <span>Subtotal</span>
+                  <span className="font-medium text-[#111827]">{formatPrice(subtotal)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Shipping</span>
+                  <span className="font-medium text-[#111827]">Free</span>
+                </div>
+                <div className="flex items-center justify-between border-t border-black/10 pt-3 text-base">
+                  <span className="font-semibold text-[#111827]">Total</span>
+                  <span className="text-2xl font-semibold text-[#111827]">{formatPrice(subtotal)}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="mt-5 w-full rounded-xl bg-[#111827] px-5 py-4 text-base font-semibold text-white transition hover:bg-[#000]"
+                onClick={() => {
+                  if (!isAuthenticated) {
+                    onClose();
+                    navigate("/auth", { state: { from: "/cart" } });
+                    return;
+                  }
+                  onClose();
+                  navigate("/checkout");
+                }}
+              >
+                Proceed to Checkout
+              </button>
+            </div>
+          </>
+        )}
+      </aside>
+    </div>
+  );
+}
+
 function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [search, setSearch] = useState("");
+  const [isCartOpen, setIsCartOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { isAuthenticated, isAdmin } = useAuth();
@@ -99,9 +239,10 @@ function Navbar() {
               ) : null}
             </NavLink>
 
-            <NavLink
-              to="/cart"
+            <button
+              type="button"
               aria-label="Cart"
+              onClick={() => setIsCartOpen(true)}
               className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-white transition duration-300 hover:-translate-y-0.5 hover:text-[#f0dec0]"
             >
               <FiShoppingBag size={18} />
@@ -110,7 +251,7 @@ function Navbar() {
                   {cart.length}
                 </span>
               ) : null}
-            </NavLink>
+            </button>
 
             {isAuthenticated ? (
               !hideProfileShortcut ? (
@@ -130,6 +271,7 @@ function Navbar() {
           </div>
         </div>
       </div>
+      <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
     </header>
   );
 }

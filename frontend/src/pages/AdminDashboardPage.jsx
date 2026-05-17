@@ -23,6 +23,8 @@ import { formatPrice } from "../utils/format";
 
 const orderStatuses = ["processing", "packed", "shipped", "delivered", "cancelled"];
 const LOW_STOCK_THRESHOLD = 3;
+const HERO_IMAGE_DIMENSIONS = "1920 x 1080 px";
+const NEWSLETTER_IMAGE_DIMENSIONS = "1600 x 900 px";
 
 const adminTabs = [
   { id: "overview", label: "Overview", icon: FiGrid },
@@ -246,12 +248,10 @@ function ProductInsightsModal({ product, adminOrders, onClose, onSaveStock, isSa
       product?.sizeOptions?.length
         ? product.sizeOptions.map((item) => ({
             label: item.label || "",
-            price: Number(item.price ?? product.price ?? 0),
-            discountPrice: Number(item.discountPrice ?? product.discountPrice ?? 0),
             stock: Number(item.stock ?? 0),
           }))
         : product?.size
-          ? [{ label: product.size, price: Number(product.price ?? 0), discountPrice: Number(product.discountPrice ?? 0), stock: Number(product.stock ?? 0) }]
+          ? [{ label: product.size, stock: Number(product.stock ?? 0) }]
           : [],
     );
   }, [product]);
@@ -401,9 +401,10 @@ function ProductInsightsModal({ product, adminOrders, onClose, onSaveStock, isSa
 
               <div className="rounded-[22px] border border-white/10 bg-black/20 p-5">
                 <p className="text-xs uppercase tracking-[0.24em] text-[#c6a15b]">Update Sizes</p>
+                <p className="mt-2 text-sm text-white/55">Prices are derived automatically from the base option price. Update only the size label and stock here.</p>
                 <div className="mt-4 grid gap-4">
                   {sizeOptions.map((item, index) => (
-                    <div key={`${item.label || "edit-size"}-${index}`} className="grid gap-3 md:grid-cols-[1fr_140px_140px_120px]">
+                    <div key={`${item.label || "edit-size"}-${index}`} className="grid gap-3 md:grid-cols-[1fr_120px]">
                       <input
                         className="field-input"
                         value={item.label}
@@ -411,32 +412,6 @@ function ProductInsightsModal({ product, adminOrders, onClose, onSaveStock, isSa
                           setSizeOptions((current) =>
                             current.map((entry, entryIndex) =>
                               entryIndex === index ? { ...entry, label: event.target.value } : entry,
-                            ),
-                          )
-                        }
-                      />
-                      <input
-                        type="number"
-                        min="0"
-                        className="field-input"
-                        value={item.price}
-                        onChange={(event) =>
-                          setSizeOptions((current) =>
-                            current.map((entry, entryIndex) =>
-                              entryIndex === index ? { ...entry, price: event.target.value } : entry,
-                            ),
-                          )
-                        }
-                      />
-                      <input
-                        type="number"
-                        min="0"
-                        className="field-input"
-                        value={item.discountPrice}
-                        onChange={(event) =>
-                          setSizeOptions((current) =>
-                            current.map((entry, entryIndex) =>
-                              entryIndex === index ? { ...entry, discountPrice: event.target.value } : entry,
                             ),
                           )
                         }
@@ -729,8 +704,6 @@ export function AdminDashboardPage() {
     const normalizedSizeOptions = sizeOptions
       .map((item) => ({
         label: item.label?.trim() || "",
-        price: Number(item.price || 0),
-        discountPrice: Number(item.discountPrice || 0),
         stock: Number(item.stock || 0),
       }))
       .filter((item) => item.label);
@@ -740,14 +713,10 @@ export function AdminDashboardPage() {
       normalizedSizeOptions.some(
         (item) =>
           !Number.isFinite(item.stock) ||
-          item.stock < 0 ||
-          !Number.isFinite(item.price) ||
-          item.price < 0 ||
-          !Number.isFinite(item.discountPrice) ||
-          item.discountPrice < 0,
+          item.stock < 0,
       )
     ) {
-      toast.error("Please enter valid size, price, discount, and stock values");
+      toast.error("Please enter valid size and stock values");
       return;
     }
 
@@ -877,6 +846,9 @@ export function AdminDashboardPage() {
                     <p className="mt-3 text-sm leading-7 text-[#3b3228]/70">
                       Add up to 4 hero slides. The homepage slider rotates automatically and users can also switch slides manually.
                     </p>
+                    <p className="mt-2 text-xs uppercase tracking-[0.24em] text-[#8a6528]/78">
+                      Recommended upload size: {HERO_IMAGE_DIMENSIONS}
+                    </p>
                     <div className="mt-6 space-y-4">
                       {heroSlides.map((slide, index) => (
                         <div key={`hero-slide-${index}`} className="admin-row-card grid gap-4 md:grid-cols-[1.2fr_1fr]">
@@ -916,7 +888,7 @@ export function AdminDashboardPage() {
                           <div className="space-y-3">
                             <input
                               className="field-input"
-                              placeholder="Image URL"
+                              placeholder={`Image URL (${HERO_IMAGE_DIMENSIONS})`}
                               value={slide.image}
                               onChange={(event) =>
                                 setHeroSlides((current) =>
@@ -927,7 +899,7 @@ export function AdminDashboardPage() {
                             <div className="flex flex-wrap gap-3">
                               <label className="admin-action-chip cursor-pointer">
                                 <FiImage size={14} />
-                                <span className="ml-2">Upload</span>
+                                <span className="ml-2">Upload {HERO_IMAGE_DIMENSIONS}</span>
                                 <input
                                   type="file"
                                   accept="image/*"
@@ -959,7 +931,15 @@ export function AdminDashboardPage() {
                                 Remove
                               </button>
                             </div>
-                            {slide.image ? <img src={slide.image} alt={slide.title || `Hero slide ${index + 1}`} className="h-40 w-full object-cover" /> : null}
+                            {slide.image ? (
+                              <div className="overflow-hidden rounded-[18px] border border-[#d3b98d]/18 bg-[#f7f0e4]">
+                                <img
+                                  src={slide.image}
+                                  alt={slide.title || `Hero slide ${index + 1}`}
+                                  className="aspect-video w-full object-cover"
+                                />
+                              </div>
+                            ) : null}
                           </div>
                         </div>
                       ))}
@@ -986,16 +966,19 @@ export function AdminDashboardPage() {
                   <div className="admin-soft-panel">
                     <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Join The Legacy Section</p>
                     <h3 className="mt-3 font-display text-4xl text-[#18130f]">Background Image</h3>
+                    <p className="mt-3 text-xs uppercase tracking-[0.24em] text-[#8a6528]/78">
+                      Recommended upload size: {NEWSLETTER_IMAGE_DIMENSIONS}
+                    </p>
                     <div className="mt-6 grid gap-4 md:grid-cols-[1fr_auto]">
                       <input
                         className="field-input"
-                        placeholder="Background image URL"
+                        placeholder={`Background image URL (${NEWSLETTER_IMAGE_DIMENSIONS})`}
                         value={legacySectionImage}
                         onChange={(event) => setLegacySectionImage(event.target.value)}
                       />
                       <label className="admin-action-chip cursor-pointer justify-center">
                         <FiImage size={14} />
-                        <span className="ml-2">Upload</span>
+                        <span className="ml-2">Upload {NEWSLETTER_IMAGE_DIMENSIONS}</span>
                         <input
                           type="file"
                           accept="image/*"
@@ -1015,11 +998,13 @@ export function AdminDashboardPage() {
                       </label>
                     </div>
                     {legacySectionImage ? (
-                      <img
-                        src={legacySectionImage}
-                        alt="Legacy section preview"
-                        className="mt-4 h-48 w-full object-cover"
-                      />
+                      <div className="mt-4 overflow-hidden rounded-[18px] border border-[#d3b98d]/18 bg-[#f7f0e4]">
+                        <img
+                          src={legacySectionImage}
+                          alt="Legacy section preview"
+                          className="aspect-[16/9] w-full object-cover"
+                        />
+                      </div>
                     ) : null}
                     <div className="mt-5">
                       <button type="button" className="admin-primary-button" onClick={saveLegacySectionImage}>

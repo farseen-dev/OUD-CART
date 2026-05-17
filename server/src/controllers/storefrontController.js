@@ -1,7 +1,14 @@
+const { isDatabaseConnected } = require("../config/db");
+const Storefront = require("../models/Storefront");
 const { storefront } = require("../data/memoryStore");
 const { asyncHandler } = require("../utils/asyncHandler");
 
 const getHomeConfig = asyncHandler(async (_req, res) => {
+  if (isDatabaseConnected()) {
+    const settings = await Storefront.findOne({ key: "primary" }).lean();
+    return res.json({ success: true, config: settings?.homeConfig || {} });
+  }
+
   res.json({ success: true, config: storefront.homeConfig });
 });
 

@@ -2,17 +2,55 @@ function serializeProduct(product, options = {}) {
   const plain = typeof product.toObject === "function" ? product.toObject() : product;
   const gallery = plain.gallery?.length ? plain.gallery : plain.images || [];
   const notes = plain.fragranceNotes?.length ? plain.fragranceNotes : plain.notes || [];
-  const normalizeSizeOptions = (items = [], fallbackSize = "", fallbackStock = 0) => {
+  const parseSizeVolume = (label = "") => {
+    const match = String(label).trim().match(/(\d+(?:\.\d+)?)\s*ml/i);
+    return match ? Number(match[1]) : null;
+  };
+  const roundCurrency = (value) => Math.max(0, Math.round(Number(value) || 0));
+  const deriveSizePricing = (label, baseLabel, basePrice = 0, baseDiscountPrice = 0) => {
+    const volume = parseSizeVolume(label);
+    const baseVolume = parseSizeVolume(baseLabel);
+
+    if (!volume || !baseVolume) {
+      return {
+        price: roundCurrency(basePrice),
+        discountPrice: roundCurrency(baseDiscountPrice),
+      };
+    }
+
+    const ratio = volume / baseVolume;
+    return {
+      price: roundCurrency(Number(basePrice || 0) * ratio),
+      discountPrice: baseDiscountPrice > 0 ? roundCurrency(Number(baseDiscountPrice || 0) * ratio) : 0,
+    };
+  };
+  const normalizeSizeOptions = (items = [], fallbackSize = "", fallbackStock = 0, fallbackPrice = 0, fallbackDiscountPrice = 0) => {
     if (items?.length) {
-      return items
+      const normalized = items
         .map((item) => ({
           label: item.label || "",
           stock: Number(item.stock ?? 0),
         }))
         .filter((item) => item.label);
+      const baseLabel = normalized[0]?.label || fallbackSize;
+
+      return normalized.map((item) => ({
+        ...item,
+        ...deriveSizePricing(item.label, baseLabel, fallbackPrice, fallbackDiscountPrice),
+      }));
     }
 
-    return fallbackSize ? [{ label: fallbackSize, stock: Number(fallbackStock ?? 0) }] : [];
+    if (!fallbackSize) {
+      return [];
+    }
+
+    return [
+      {
+        label: fallbackSize,
+        stock: Number(fallbackStock ?? 0),
+        ...deriveSizePricing(fallbackSize, fallbackSize, fallbackPrice, fallbackDiscountPrice),
+      },
+    ];
   };
 
   const fallbackType = plain.productType === "inspired" ? "inspired" : "original";
@@ -26,7 +64,7 @@ function serializeProduct(product, options = {}) {
           sku: option.sku || "",
           price: Number(option.price ?? 0),
           discountPrice: Number(option.discountPrice ?? 0),
-          sizeOptions: normalizeSizeOptions(option.sizeOptions),
+          sizeOptions: normalizeSizeOptions(option.sizeOptions, "", 0, option.price ?? 0, option.discountPrice ?? 0),
         }))
         .filter((option) => option.price >= 0)
     : [
@@ -36,14 +74,14 @@ function serializeProduct(product, options = {}) {
           sku: plain.sku || "",
           price: Number(plain.price ?? 0),
           discountPrice: Number(plain.discountPrice ?? plain.compareAtPrice ?? 0),
-          sizeOptions: normalizeSizeOptions(plain.sizeOptions, plain.size, plain.stock),
+          sizeOptions: normalizeSizeOptions(plain.sizeOptions, plain.size, plain.stock, plain.price ?? 0, plain.discountPrice ?? plain.compareAtPrice ?? 0),
         },
       ];
   const defaultPurchaseOption =
     purchaseOptions.find((option) => option.type === "original") || purchaseOptions[0] || null;
   const sizeOptions = defaultPurchaseOption?.sizeOptions?.length
     ? defaultPurchaseOption.sizeOptions
-    : normalizeSizeOptions(plain.sizeOptions, plain.size, plain.stock);
+    : normalizeSizeOptions(plain.sizeOptions, plain.size, plain.stock, defaultPurchaseOption?.price ?? plain.price ?? 0, defaultPurchaseOption?.discountPrice ?? plain.discountPrice ?? plain.compareAtPrice ?? 0);
   const createdAt = plain.createdAt ? new Date(plain.createdAt) : null;
   const isNewArrival = createdAt ? Date.now() - createdAt.getTime() <= 7 * 24 * 60 * 60 * 1000 : false;
   const computedTopSelling = typeof options.topSelling === "boolean" ? options.topSelling : undefined;

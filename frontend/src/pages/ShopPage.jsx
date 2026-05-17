@@ -1,7 +1,5 @@
 import { useMemo, useState } from "react";
-import { FiGrid, FiLayers, FiStar } from "react-icons/fi";
 import { useSearchParams } from "react-router";
-import { PageHero } from "../components/common/PageHero";
 import { ProductCard } from "../components/common/ProductCard";
 import { QuickViewModal } from "../components/common/QuickViewModal";
 import { StatusView } from "../components/common/StatusView";
@@ -48,46 +46,34 @@ export function ShopPage() {
 
   return (
     <section className="page-shell py-14">
-      <PageHero
-        eyebrow="Shop"
-        title="Explore a collection shaped by oud, amber, rose, and enduring character."
-        copy="A darker, more heritage-led catalog with restrained gold accents, composed hierarchy, and a richer fragrance presentation."
-        side={
-          <div className="grid gap-4 sm:grid-cols-3">
-            {[
-              { icon: FiGrid, label: "Products", value: `${products.length}` },
-              { icon: FiLayers, label: "Categories", value: `${categories.length - 1}` },
-              { icon: FiStar, label: "Best sellers", value: `${products.filter((item) => item.topSelling).length}` },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.label} className="border border-[#ad8451]/14 bg-[rgba(255,255,255,0.02)] p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex h-10 w-10 items-center justify-center border border-[#ad8451]/20 bg-[#ad8451]/10 text-[#e5c38f]">
-                      <Icon size={16} />
-                    </span>
-                    <p className="font-display text-3xl text-[#e5c38f]">{item.value}</p>
-                  </div>
-                  <p className="mt-3 text-xs uppercase tracking-[0.24em] text-white/50">{item.label}</p>
-                </div>
-              );
-            })}
-          </div>
-        }
-      />
-      <div className="mb-8 flex flex-wrap gap-3">
+      <div className="mx-auto max-w-4xl text-center">
+        <p className="text-[11px] uppercase tracking-[0.34em] text-[#c79d63]">Shop</p>
+        <h1 className="mt-4 font-display text-4xl text-[#fff7eb] sm:text-5xl">Explore the collection</h1>
+        <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-white/62 sm:text-base">
+          Browse every perfume in a quieter, more minimal catalog view.
+        </p>
+      </div>
+      <div className="mt-10 mb-8 flex flex-wrap justify-center gap-3">
         {categories.map((category) => (
           <button
             key={category}
             type="button"
             onClick={() => setActiveCategory(category)}
-            className={visibleCategory === category ? "gold-button" : "ghost-button"}
+            className={`rounded-full border px-5 py-2.5 text-xs uppercase tracking-[0.24em] transition ${
+              visibleCategory === category
+                ? "border-[#c79d63] bg-[#c79d63] text-[#120d08]"
+                : "border-white/12 bg-transparent text-white/70 hover:border-[#c79d63]/45 hover:text-white"
+            }`}
           >
             {category}
           </button>
         ))}
       </div>
-      <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
+      <div className="mb-8 flex items-center justify-between border-y border-white/8 py-4 text-xs uppercase tracking-[0.24em] text-white/45">
+        <span>{filteredProducts.length} products</span>
+        <span>{categories.length - 1} categories</span>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
         {filteredProducts.map((product) => (
           <ProductCard key={product._id} product={product} onQuickView={setSelectedProduct} />
         ))}

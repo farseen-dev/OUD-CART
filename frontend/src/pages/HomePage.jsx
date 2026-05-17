@@ -122,7 +122,7 @@ export function HomePage() {
   return (
     <div ref={scope} className="bg-[#050403] text-[#f7f1e7]">
       <section
-        className="relative overflow-hidden bg-[#050403] bg-[position:right_center] bg-no-repeat"
+        className="relative h-[860px] overflow-hidden bg-[#050403] bg-[position:right_center] bg-no-repeat sm:h-[860px] lg:h-[900px] xl:h-[735px]"
       >
         <AnimatePresence mode="wait">
           <motion.div
@@ -157,10 +157,10 @@ export function HomePage() {
         </AnimatePresence>
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_72%_28%,rgba(173,132,81,0.18),transparent_18%),linear-gradient(90deg,rgba(5,4,3,0.985),rgba(5,4,3,0.95)_26%,rgba(5,4,3,0.82)_38%,rgba(5,4,3,0.56)_50%,rgba(5,4,3,0.28)_61%,rgba(5,4,3,0.82))]" />
         <div className="pointer-events-none absolute inset-y-0 left-[28%] hidden w-52 bg-[linear-gradient(90deg,rgba(5,4,3,0.95),rgba(5,4,3,0.38),transparent)] blur-3xl lg:block" />
-        <div className="page-shell relative">
-          <div className="grid min-h-[88vh] items-center pb-18 pt-34 lg:min-h-[92vh] lg:grid-cols-[84px_minmax(0,1fr)] lg:gap-10 lg:pb-20 lg:pt-36">
+        <div className="page-shell relative h-full">
+          <div className="grid h-full items-center pb-18 pt-34 lg:grid-cols-[84px_minmax(0,1fr)] lg:gap-10 lg:pb-20 lg:pt-36">
             {heroSlides.length > 1 ? (
-              <div className="hidden lg:flex">
+              <div className="hidden h-full lg:flex lg:items-center">
                 <div className="flex flex-col gap-5 pt-8">
                   {heroSlides.map((slide, index) => {
                     const active = index === activeSlide;
@@ -190,7 +190,7 @@ export function HomePage() {
               </div>
             ) : null}
 
-            <div className="relative max-w-xl">
+            <div className="relative flex h-full min-h-0 max-w-xl flex-col justify-center">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={`${activeSlide}-${currentSlide?.title || "hero-slide"}`}
@@ -198,6 +198,7 @@ export function HomePage() {
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -28 }}
                   transition={{ duration: 0.55, ease: "easeInOut" }}
+                  className="max-w-xl"
                 >
                   <p className="text-[11px] uppercase tracking-[0.42em] text-[#d3b17a]">{currentSlide?.eyebrow || "The essence of legacy"}</p>
                   <h1 className="mt-6 font-display text-5xl leading-[0.92] text-[#fff8ef] sm:text-6xl lg:text-[5.2rem]">

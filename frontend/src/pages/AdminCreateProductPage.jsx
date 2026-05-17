@@ -12,7 +12,7 @@ const createPurchaseOption = (type = "original", enabled = false) => ({
   sku: "",
   price: 0,
   discountPrice: 0,
-  sizeOptions: [{ label: "100ml", price: 0, discountPrice: 0, stock: 0 }],
+  sizeOptions: [{ label: "100ml", stock: 0 }],
 });
 
 const initialForm = {
@@ -58,11 +58,11 @@ function normalizePurchaseOptions(product) {
           type: product.productType || "original",
           label: product.productType === "inspired" ? "Inspired" : "Original",
           sku: product.sku || "",
-        price: product.price || 0,
-        discountPrice: product.discountPrice || 0,
-        sizeOptions: product.sizeOptions?.length
-          ? product.sizeOptions
-          : [{ label: product.size || "100ml", price: product.price || 0, discountPrice: product.discountPrice || 0, stock: Number(product.stock ?? 0) }],
+          price: product.price || 0,
+          discountPrice: product.discountPrice || 0,
+          sizeOptions: product.sizeOptions?.length
+            ? product.sizeOptions
+            : [{ label: product.size || "100ml", stock: Number(product.stock ?? 0) }],
         },
       ]
   ).map((option) => ({
@@ -75,11 +75,9 @@ function normalizePurchaseOptions(product) {
     sizeOptions: option.sizeOptions?.length
       ? option.sizeOptions.map((item) => ({
           label: item.label || "",
-          price: Number(item.price ?? option.price ?? 0),
-          discountPrice: Number(item.discountPrice ?? option.discountPrice ?? 0),
           stock: Number(item.stock ?? 0),
         }))
-      : [{ label: product.size || "100ml", price: Number(option.price || product.price || 0), discountPrice: Number(option.discountPrice || product.discountPrice || 0), stock: Number(product.stock ?? 0) }],
+      : [{ label: product.size || "100ml", stock: Number(product.stock ?? 0) }],
   }));
 
   return ["original", "inspired"].map((type) => mapped.find((option) => option.type === type) || createPurchaseOption(type));
@@ -162,8 +160,6 @@ function ProductEditorForm({
         sizeOptions: option.sizeOptions
           .map((item) => ({
             label: item.label.trim(),
-            price: Number(item.price || option.price || 0),
-            discountPrice: Number(item.discountPrice || option.discountPrice || 0),
             stock: Number(item.stock || 0),
           }))
           .filter((item) => item.label),
@@ -296,7 +292,7 @@ function ProductEditorForm({
                           <div className="flex flex-wrap items-start justify-between gap-4">
                             <div className="min-w-0 flex-1">
                               <p className="text-xs uppercase tracking-[0.22em] text-[#c6a15b]">Sizes And Stock</p>
-                              <p className="mt-2 text-sm text-white/55">Use separate stock for this option.</p>
+                              <p className="mt-2 text-sm text-white/55">Use separate stock for this option. Size prices are calculated automatically from the base price above.</p>
                             </div>
                             <button
                               type="button"
@@ -304,7 +300,7 @@ function ProductEditorForm({
                               onClick={() =>
                                 updatePurchaseOption(option.type, (current) => ({
                                   ...current,
-                                  sizeOptions: [...current.sizeOptions, { label: "", price: current.price || 0, discountPrice: current.discountPrice || 0, stock: 0 }],
+                                  sizeOptions: [...current.sizeOptions, { label: "", stock: 0 }],
                                 }))
                               }
                             >
@@ -335,36 +331,6 @@ function ProductEditorForm({
                                   type="number"
                                   min="0"
                                   className="field-input"
-                                  placeholder="Price"
-                                  value={item.price ?? ""}
-                                  onChange={(event) =>
-                                    updatePurchaseOption(option.type, (current) => ({
-                                      ...current,
-                                      sizeOptions: current.sizeOptions.map((entry, entryIndex) =>
-                                        entryIndex === index ? { ...entry, price: event.target.value } : entry,
-                                      ),
-                                    }))
-                                  }
-                                />
-                                <input
-                                  type="number"
-                                  min="0"
-                                  className="field-input"
-                                  placeholder="Discount"
-                                  value={item.discountPrice ?? ""}
-                                  onChange={(event) =>
-                                    updatePurchaseOption(option.type, (current) => ({
-                                      ...current,
-                                      sizeOptions: current.sizeOptions.map((entry, entryIndex) =>
-                                        entryIndex === index ? { ...entry, discountPrice: event.target.value } : entry,
-                                      ),
-                                    }))
-                                  }
-                                />
-                                <input
-                                  type="number"
-                                  min="0"
-                                  className="field-input"
                                   placeholder="Stock"
                                   value={item.stock}
                                   onChange={(event) =>
@@ -385,7 +351,7 @@ function ProductEditorForm({
                                       sizeOptions:
                                         current.sizeOptions.length > 1
                                           ? current.sizeOptions.filter((_, entryIndex) => entryIndex !== index)
-                                          : [{ label: "100ml", price: current.price || 0, discountPrice: current.discountPrice || 0, stock: 0 }],
+                                          : [{ label: "100ml", stock: 0 }],
                                     }))
                                   }
                                 >
