@@ -1,31 +1,59 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "react-hot-toast";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
+import { useAuth } from "../../contexts/AuthContext";
 import { useStore } from "../../contexts/StoreContext";
 import { formatPrice } from "../../utils/format";
 
 function QuickViewContent({ product, onClose }) {
-  const { addToCart } = useStore();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { isAuthenticated } = useAuth();
+  const { addToCart, cart } = useStore();
+  const gallery = useMemo(() => product?.gallery?.length ? product.gallery : [product?.image].filter(Boolean), [product]);
+  const [activeImage, setActiveImage] = useState(gallery[0] || product?.image || "");
   const [selectedPurchaseType, setSelectedPurchaseType] = useState(product?.defaultPurchaseType || product?.purchaseOptions?.[0]?.type || "original");
+  const [selectedSize, setSelectedSize] = useState("");
+
+  useEffect(() => {
+    setActiveImage(gallery[0] || product?.image || "");
+  }, [gallery, product?.image]);
 
   const selectedPurchaseOption =
     product?.purchaseOptions?.find((option) => option.type === selectedPurchaseType) ||
     product?.purchaseOptions?.find((option) => option.type === product?.defaultPurchaseType) ||
     product?.purchaseOptions?.[0] ||
     null;
-  const defaultSize = selectedPurchaseOption?.sizeOptions?.[0]?.label || product?.sizeOptions?.[0]?.label || product?.size || "";
-  const defaultSizeOption =
-    selectedPurchaseOption?.sizeOptions?.find((item) => item.label === defaultSize) ||
+  const activeSizeOptions = selectedPurchaseOption?.sizeOptions?.length ? selectedPurchaseOption.sizeOptions : product?.sizeOptions || [];
+
+  useEffect(() => {
+    setSelectedSize((current) =>
+      activeSizeOptions.some((item) => item.label === current)
+        ? current
+        : activeSizeOptions[0]?.label || product?.size || "",
+    );
+  }, [activeSizeOptions, product?.size]);
+
+  const selectedSizeOption =
+    activeSizeOptions.find((item) => item.label === selectedSize) ||
     selectedPurchaseOption?.sizeOptions?.[0] ||
     product?.sizeOptions?.[0] ||
     null;
-  const activePrice = defaultSizeOption?.discountPrice > 0
-    ? defaultSizeOption.discountPrice
-    : defaultSizeOption?.price > 0
-      ? defaultSizeOption.price
+  const activePrice = selectedSizeOption?.discountPrice > 0
+    ? selectedSizeOption.discountPrice
+    : selectedSizeOption?.price > 0
+      ? selectedSizeOption.price
       : selectedPurchaseOption?.discountPrice > 0
         ? selectedPurchaseOption.discountPrice
         : selectedPurchaseOption?.price ?? product.price;
+  const isSelectedVariantInCart = cart.some(
+    (item) =>
+      item.productId === product?._id
+      && item.purchaseType === (selectedPurchaseOption?.type || product?.defaultPurchaseType || "original")
+      && item.sizeLabel === selectedSize,
+  );
+  const selectedStock = Number(selectedSizeOption?.stock ?? product?.stock ?? 0);
 
   return (
     <motion.div
@@ -36,7 +64,23 @@ function QuickViewContent({ product, onClose }) {
       exit={{ scale: 0.95, opacity: 0 }}
       onClick={(event) => event.stopPropagation()}
     >
-      <img src={product.image} alt={product.name} className="h-full max-h-[520px] w-full rounded-[26px] object-cover" />
+      <div className="space-y-4">
+        <img src={activeImage} alt={product.name} className="h-full max-h-[520px] w-full rounded-[26px] object-cover" />
+        {gallery.length > 1 ? (
+          <div className="grid grid-cols-4 gap-3">
+            {gallery.map((image) => (
+              <button
+                key={image}
+                type="button"
+                onClick={() => setActiveImage(image)}
+                className={`overflow-hidden rounded-[16px] border transition ${activeImage === image ? "border-[#c6a15b]" : "border-white/10 hover:border-white/25"}`}
+              >
+                <img src={image} alt={product.name} className="h-20 w-full object-cover" loading="lazy" decoding="async" />
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
       <div className="flex flex-col justify-center">
         <p className="eyebrow">{product.category}</p>
         <h3 className="font-display text-5xl leading-none">{product.name}</h3>
@@ -54,9 +98,36 @@ function QuickViewContent({ product, onClose }) {
                     : "border-white/10 text-white/60 hover:border-white/20"
                 }`}
               >
-                {option.label}
+                {option.label} {option.price ? `• ${formatPrice(option.price)}` : ""}
               </button>
             ))}
+          </div>
+        ) : null}
+        {activeSizeOptions.length ? (
+          <div className="mt-6">
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-xs uppercase tracking-[0.26em] text-[#c6a15b]">Choose Size</p>
+              <p className="text-xs uppercase tracking-[0.22em] text-white/42">{selectedStock} in stock</p>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-3">
+              {activeSizeOptions.map((item) => {
+                const itemPrice = item.discountPrice > 0 ? item.discountPrice : item.price || activePrice;
+                return (
+                  <button
+                    key={`${selectedPurchaseType}-${item.label}`}
+                    type="button"
+                    onClick={() => setSelectedSize(item.label)}
+                    className={`rounded-full border px-4 py-2 text-xs uppercase tracking-[0.18em] transition ${
+                      selectedSize === item.label
+                        ? "border-[#c6a15b] bg-[#c6a15b]/14 text-[#f0d7a1]"
+                        : "border-white/10 text-white/60 hover:border-white/20"
+                    }`}
+                  >
+                    {item.label} • {formatPrice(itemPrice)}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         ) : null}
         <div className="mt-6 space-y-3">
@@ -76,17 +147,33 @@ function QuickViewContent({ product, onClose }) {
           ))}
         </div>
         <div className="mt-8 flex items-center justify-between gap-4">
-          <p className="text-2xl font-semibold text-[#f0d7a1]">{formatPrice(activePrice)}</p>
+          <div>
+            <p className="text-2xl font-semibold text-[#f0d7a1]">{formatPrice(activePrice)}</p>
+            <p className="mt-1 text-[10px] uppercase tracking-[0.24em] text-white/45">
+              {selectedPurchaseOption?.label || "Original"} {selectedSize ? `• ${selectedSize}` : ""}
+            </p>
+          </div>
           <button
             type="button"
             className="gold-button"
             onClick={() => {
-              addToCart(product, 1, defaultSize, selectedPurchaseOption?.type || product?.defaultPurchaseType || "original");
+              if (!isAuthenticated) {
+                onClose();
+                navigate("/auth", { state: { from: location.pathname } });
+                return;
+              }
+              if (isSelectedVariantInCart) {
+                onClose();
+                navigate("/cart");
+                return;
+              }
+              addToCart(product, 1, selectedSize, selectedPurchaseOption?.type || product?.defaultPurchaseType || "original");
               toast.success("Added to cart");
               onClose();
             }}
+            disabled={selectedStock <= 0}
           >
-            Add to Cart
+            {selectedStock <= 0 ? "Out of Stock" : isSelectedVariantInCart ? "View Cart" : "Add to Cart"}
           </button>
         </div>
       </div>

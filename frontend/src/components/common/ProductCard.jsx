@@ -1,21 +1,36 @@
 import { motion } from "framer-motion";
 import { FiArrowUpRight, FiEye, FiHeart, FiPlus } from "react-icons/fi";
 import { toast } from "react-hot-toast";
-import { Link } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
+import { useAuth } from "../../contexts/AuthContext";
 import { useStore } from "../../contexts/StoreContext";
 import { formatPrice } from "../../utils/format";
 
+function getInspiredReference(product) {
+  const match = String(product?.name || "").match(/inspired by\s+(.+)/i);
+  return match ? match[1].trim() : "";
+}
+
+function stripHtml(value = "") {
+  return String(value)
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function ProductCard({ product, onQuickView }) {
-  const { addToCart, wishlist, toggleWishlist } = useStore();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { isAuthenticated } = useAuth();
+  const { wishlist, toggleWishlist } = useStore();
   const isWishlisted = wishlist.includes(product._id);
+  const inspiredReference = getInspiredReference(product);
   const defaultPurchaseOption =
     product.purchaseOptions?.find((option) => option.type === product.defaultPurchaseType) ||
     product.purchaseOptions?.find((option) => option.type === "original") ||
     product.purchaseOptions?.[0] ||
     null;
-  const defaultSize = defaultPurchaseOption?.sizeOptions?.[0]?.label || product.sizeOptions?.[0]?.label || product.size || "";
   const defaultSizeOption =
-    defaultPurchaseOption?.sizeOptions?.find((item) => item.label === defaultSize) ||
     defaultPurchaseOption?.sizeOptions?.[0] ||
     product.sizeOptions?.[0] ||
     null;
@@ -28,6 +43,7 @@ export function ProductCard({ product, onQuickView }) {
         ? defaultPurchaseOption.discountPrice
         : defaultPurchaseOption?.price ?? product.price;
   const quickNotes = (product.notes || []).slice(0, 2).map((note) => note.label).filter(Boolean);
+  const summaryText = stripHtml(product.shortDescription || product.description);
 
   return (
     <motion.article
@@ -43,12 +59,20 @@ export function ProductCard({ product, onQuickView }) {
             </span>
           </div>
         ) : null}
+        {inspiredReference ? (
+          <div className="absolute right-3 top-3 z-10 max-w-[60%]">
+            <span className="block border border-[#c79d63]/28 bg-[rgba(8,7,6,0.86)] px-2.5 py-1.5 text-[9px] uppercase tracking-[0.18em] text-[#f3d39b]">
+              Inspired By {inspiredReference}
+            </span>
+          </div>
+        ) : null}
 
         <img
           src={product.image}
           alt={product.name}
           className="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-[1.03]"
           loading="lazy"
+          decoding="async"
         />
 
         <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_45%,rgba(8,7,6,0.88)_100%)] opacity-0 transition duration-300 group-hover:opacity-100" />
@@ -57,7 +81,7 @@ export function ProductCard({ product, onQuickView }) {
             <div>
               <p className="text-[10px] uppercase tracking-[0.22em] text-[#d1b07a]">{product.category}</p>
               <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-white/82">
-                {product.shortDescription || product.description}
+                {summaryText}
               </p>
             </div>
             <button
@@ -77,18 +101,30 @@ export function ProductCard({ product, onQuickView }) {
             <button
               type="button"
               onClick={async () => {
+                if (!isAuthenticated) {
+                  navigate("/auth", { state: { from: location.pathname } });
+                  return;
+                }
                 await toggleWishlist(product._id);
                 toast.success(isWishlisted ? "Removed from wishlist" : "Added to wishlist");
               }}
-              className="inline-flex h-9 w-9 items-center justify-center border border-white/10 text-white/80 transition hover:border-[#c79d63]/35 hover:text-[#e5c38f]"
+              className={`inline-flex h-9 w-9 items-center justify-center border transition ${
+                isWishlisted
+                  ? "border-[#f36b7f]/60 bg-[#3a1118] text-[#ff6b81]"
+                  : "border-white/10 text-white/80 hover:border-[#c79d63]/35 hover:text-[#e5c38f]"
+              }`}
+              aria-pressed={isWishlisted}
             >
-              <FiHeart size={14} />
+              <FiHeart size={14} fill={isWishlisted ? "currentColor" : "none"} />
             </button>
             <button
               type="button"
               onClick={() => {
-                addToCart(product, 1, defaultSize, defaultPurchaseOption?.type || product.defaultPurchaseType || "original");
-                toast.success("Added to cart");
+                if (!isAuthenticated) {
+                  navigate("/auth", { state: { from: location.pathname } });
+                  return;
+                }
+                onQuickView?.(product);
               }}
               className="inline-flex flex-1 items-center justify-center gap-2 border border-[#ad8451] bg-[#ad8451] px-3 py-2 text-[10px] uppercase tracking-[0.18em] text-black"
             >
@@ -112,10 +148,11 @@ export function ProductCard({ product, onQuickView }) {
         <div className="mt-3 flex items-end justify-between gap-3">
           <div>
             <p className="text-[10px] uppercase tracking-[0.18em] text-white/36">{typeSummary}</p>
+            {inspiredReference ? <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-[#c79d63]">Inspired Alternative</p> : null}
             <p className="mt-1 text-[0.95rem] font-medium text-[#e5c38f]">{formatPrice(displayPrice)}</p>
           </div>
           <Link
-            to={`/shop/${product.slug}`}
+            to={`/perfume/${product.slug}`}
             className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.2em] text-[#e5c38f] transition hover:text-white"
           >
             View

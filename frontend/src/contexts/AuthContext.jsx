@@ -10,15 +10,29 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     async function bootstrap() {
-      if (!token) {
-        setIsLoading(false);
-        return;
-      }
-
       try {
+        let activeToken = token;
+
+        if (!activeToken) {
+          const refreshResponse = await api.post("/auth/refresh");
+          activeToken = refreshResponse.data.token;
+          if (activeToken) {
+            localStorage.setItem("noir-oudh-token", activeToken);
+            setToken(activeToken);
+          }
+        }
+
+        if (!activeToken) {
+          setUser(null);
+          return;
+        }
+
         const { data } = await api.get("/auth/me");
         setUser(data.user);
-      } catch (_error) {
+      } catch (error) {
+        if (error?.response?.status !== 401) {
+          console.error(error);
+        }
         localStorage.removeItem("noir-oudh-token");
         setToken(null);
         setUser(null);
@@ -50,6 +64,7 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    api.post("/auth/logout").catch(() => {});
     localStorage.removeItem("noir-oudh-token");
     setToken(null);
     setUser(null);

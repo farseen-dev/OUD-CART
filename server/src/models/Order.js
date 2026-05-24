@@ -31,8 +31,13 @@ const orderSchema = new mongoose.Schema(
     paymentStatus: { type: String, enum: ["pending", "paid", "failed"], default: "pending" },
     orderStatus: {
       type: String,
-      enum: ["processing", "packed", "shipped", "delivered", "cancelled"],
-      default: "processing",
+      enum: ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "returned"],
+      default: "pending",
+    },
+    refundStatus: {
+      type: String,
+      enum: ["none", "requested", "approved", "refunded", "rejected"],
+      default: "none",
     },
     subtotal: { type: Number, required: true },
     taxAmount: { type: Number, default: 0 },

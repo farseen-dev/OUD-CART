@@ -43,6 +43,12 @@ const protect = asyncHandler(async (req, _res, next) => {
     throw error;
   }
 
+  if (user.isBlocked) {
+    const error = new Error("This account has been blocked");
+    error.statusCode = 403;
+    throw error;
+  }
+
   req.user = user;
   next();
 });

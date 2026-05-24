@@ -47,7 +47,8 @@ export function CheckoutPage() {
   const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const shipping = cartItems.length ? 0 : 0;
   const tax = 0;
-  const total = subtotal + shipping + tax;
+  const discount = 0;
+  const total = subtotal + shipping + tax - discount;
   const selectedAddress = addresses.find((address) => address._id === selectedAddressId) || null;
 
   useEffect(() => {
@@ -245,7 +246,12 @@ export function CheckoutPage() {
           <p className="text-xs uppercase tracking-[0.3em] text-[#c6a15b]">Order Summary</p>
           <h2 className="mt-3 font-display text-3xl text-white">Review before placing</h2>
 
-          <div className="mt-6 space-y-4">
+          <div className="mt-6">
+            <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3 text-[11px] uppercase tracking-[0.24em] text-white/45">
+              <span>Product details</span>
+              <span>{cartItems.length} items</span>
+            </div>
+            <div className="space-y-4">
             {cartItems.map((item) => {
               const itemMeta = [`Qty ${item.quantity}`, item.purchaseLabel || "", item.sizeLabel || ""]
                 .filter(Boolean)
@@ -265,11 +271,12 @@ export function CheckoutPage() {
                 </div>
               );
             })}
+            </div>
           </div>
 
           <div className="mt-8 space-y-3 text-sm text-white/70">
             <div className="flex justify-between">
-              <span>Subtotal</span>
+              <span>Product details</span>
               <span>{formatPrice(subtotal)}</span>
             </div>
             <div className="flex justify-between">
@@ -277,11 +284,15 @@ export function CheckoutPage() {
               <span>{shipping ? formatPrice(shipping) : "Complimentary"}</span>
             </div>
             <div className="flex justify-between">
-              <span>Tax</span>
+              <span>Discounts</span>
+              <span>{discount ? `-${formatPrice(discount)}` : "None"}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Taxes</span>
               <span>{tax ? formatPrice(tax) : "Included"}</span>
             </div>
             <div className="flex justify-between border-t border-white/10 pt-4 text-base text-white">
-              <span>Total</span>
+              <span>Final amount</span>
               <span className="text-2xl font-semibold text-[#f0d7a1]">{formatPrice(total)}</span>
             </div>
           </div>

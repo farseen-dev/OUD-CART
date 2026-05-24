@@ -8,6 +8,7 @@ const reviewSchema = new mongoose.Schema(
     title: { type: String, default: "" },
     comment: { type: String, required: true },
     verifiedPurchase: { type: Boolean, default: false },
+    approvalStatus: { type: String, enum: ["pending", "approved"], default: "pending" },
   },
   { timestamps: true },
 );

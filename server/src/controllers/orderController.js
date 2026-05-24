@@ -3,6 +3,22 @@ const { isDatabaseConnected } = require("../config/db");
 const { makeId, orders, productRecords } = require("../data/memoryStore");
 const { asyncHandler } = require("../utils/asyncHandler");
 
+const cancellableStatuses = ["pending", "confirmed", "processing"];
+const returnableStatuses = ["delivered"];
+
+function normalizeStatus(value) {
+  return String(value || "").toLowerCase();
+}
+
+function ensureActionableOrder(order, allowedStatuses, errorMessage) {
+  const status = normalizeStatus(order?.orderStatus);
+  if (!allowedStatuses.includes(status)) {
+    const error = new Error(errorMessage);
+    error.statusCode = 400;
+    throw error;
+  }
+}
+
 const createOrder = asyncHandler(async (req, res) => {
   const payloadItems = (req.body.items || []).map((item) => {
     const product = productRecords.find((entry) => entry._id === item.product);
@@ -43,7 +59,8 @@ const createOrder = asyncHandler(async (req, res) => {
       shippingAddress,
       paymentMethod: req.body.paymentMethod || "Razorpay",
       paymentStatus: "pending",
-      orderStatus: "processing",
+      orderStatus: "pending",
+      refundStatus: "none",
       subtotal,
       taxAmount,
       shippingAmount,
@@ -64,7 +81,8 @@ const createOrder = asyncHandler(async (req, res) => {
     shippingAddress,
     paymentMethod: req.body.paymentMethod || "Razorpay",
     paymentStatus: "pending",
-    orderStatus: "processing",
+    orderStatus: "pending",
+    refundStatus: "none",
     subtotal,
     taxAmount,
     shippingAmount,
@@ -111,16 +129,15 @@ const getOrderById = asyncHandler(async (req, res) => {
 
 const cancelOrder = asyncHandler(async (req, res) => {
   if (isDatabaseConnected()) {
-    const order = await Order.findOneAndUpdate(
-      { _id: req.params.id, user: req.user._id },
-      { orderStatus: "cancelled" },
-      { new: true },
-    );
+    const order = await Order.findOne({ _id: req.params.id, user: req.user._id });
     if (!order) {
       const error = new Error("Order not found");
       error.statusCode = 404;
       throw error;
     }
+    ensureActionableOrder(order, cancellableStatuses, "This order can no longer be cancelled");
+    order.orderStatus = "cancelled";
+    await order.save();
     return res.json({ success: true, order });
   }
 
@@ -130,9 +147,38 @@ const cancelOrder = asyncHandler(async (req, res) => {
     error.statusCode = 404;
     throw error;
   }
+  ensureActionableOrder(order, cancellableStatuses, "This order can no longer be cancelled");
   order.orderStatus = "cancelled";
   order.updatedAt = new Date().toISOString();
   res.json({ success: true, order });
 });
 
-module.exports = { createOrder, listMyOrders, getOrderById, cancelOrder };
+const requestOrderReturn = asyncHandler(async (req, res) => {
+  if (isDatabaseConnected()) {
+    const order = await Order.findOne({ _id: req.params.id, user: req.user._id });
+    if (!order) {
+      const error = new Error("Order not found");
+      error.statusCode = 404;
+      throw error;
+    }
+    ensureActionableOrder(order, returnableStatuses, "Return requests are available after delivery");
+    order.orderStatus = "returned";
+    order.refundStatus = "requested";
+    await order.save();
+    return res.json({ success: true, order });
+  }
+
+  const order = orders.find((item) => item._id === req.params.id && item.user === req.user._id);
+  if (!order) {
+    const error = new Error("Order not found");
+    error.statusCode = 404;
+    throw error;
+  }
+  ensureActionableOrder(order, returnableStatuses, "Return requests are available after delivery");
+  order.orderStatus = "returned";
+  order.refundStatus = "requested";
+  order.updatedAt = new Date().toISOString();
+  res.json({ success: true, order });
+});
+
+module.exports = { createOrder, listMyOrders, getOrderById, cancelOrder, requestOrderReturn };

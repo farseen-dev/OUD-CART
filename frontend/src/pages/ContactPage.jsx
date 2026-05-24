@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "react-hot-toast";
 import { FiMail, FiMapPin, FiPhoneCall } from "react-icons/fi";
+import { Seo } from "../components/common/Seo";
 import { useStore } from "../contexts/StoreContext";
 
 export function ContactPage() {
@@ -24,6 +25,11 @@ export function ContactPage() {
 
   return (
     <section className="page-shell py-14">
+      <Seo
+        title="Contact Noir Oudh"
+        description="Contact Noir Oudh for bespoke gifting, private consultations, wholesale perfume requests, and VIP fragrance support."
+        canonicalPath="/contact"
+      />
       <div className="mx-auto max-w-5xl">
         <div className="max-w-3xl">
           <p className="text-[11px] uppercase tracking-[0.34em] text-[#c79d63]">Contact</p>

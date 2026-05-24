@@ -1,6 +1,13 @@
+import { Seo } from "../components/common/Seo";
+
 export function AboutPage() {
   return (
     <section className="page-shell py-14">
+      <Seo
+        title="About Noir Oudh"
+        description="Learn about the heritage, design direction, and luxury perfume philosophy behind Noir Oudh."
+        canonicalPath="/about"
+      />
       <div className="mx-auto max-w-3xl text-center">
         <p className="text-[11px] uppercase tracking-[0.34em] text-[#c79d63]">About</p>
         <h1 className="mt-4 font-display text-4xl text-[#fff7eb] sm:text-5xl">A quieter house, built around perfume.</h1>

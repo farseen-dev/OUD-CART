@@ -1,0 +1,12 @@
+require("./User");
+require("./Product");
+require("./Category");
+require("./Collection");
+require("./Order");
+require("./Review");
+require("./Coupon");
+require("./Wishlist");
+require("./Cart");
+require("./Payment");
+require("./Address");
+require("./Storefront");

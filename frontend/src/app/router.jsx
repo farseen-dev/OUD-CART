@@ -25,6 +25,18 @@ export const router = createBrowserRouter([
         }),
       },
       {
+        path: "perfume/:slug",
+        lazy: async () => ({
+          Component: (await import("../pages/ProductDetailsPage")).ProductDetailsPage,
+        }),
+      },
+      {
+        path: "product/:slug",
+        lazy: async () => ({
+          Component: (await import("../pages/ProductDetailsPage")).ProductDetailsPage,
+        }),
+      },
+      {
         path: "shop/:slug",
         lazy: async () => ({
           Component: (await import("../pages/ProductDetailsPage")).ProductDetailsPage,
@@ -111,19 +123,19 @@ export const router = createBrowserRouter([
       {
         path: "admin",
         lazy: async () => ({
-          Component: (await import("../pages/AdminDashboardPage")).AdminDashboardPage,
+          Component: (await import("../admin/pages/AdminDashboardPage")).AdminDashboardPage,
         }),
       },
       {
         path: "admin/products/new",
         lazy: async () => ({
-          Component: (await import("../pages/AdminCreateProductPage")).AdminCreateProductPage,
+          Component: (await import("../admin/pages/AdminCreateProductPage")).AdminCreateProductPage,
         }),
       },
       {
         path: "admin/products/:id/edit",
         lazy: async () => ({
-          Component: (await import("../pages/AdminCreateProductPage")).AdminCreateProductPage,
+          Component: (await import("../admin/pages/AdminCreateProductPage")).AdminCreateProductPage,
         }),
       },
       {

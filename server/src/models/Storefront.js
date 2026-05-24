@@ -21,6 +21,8 @@ const storefrontSchema = new mongoose.Schema(
       heroSlides: { type: [heroSlideSchema], default: [] },
       featuredSlugs: { type: [String], default: [] },
       legacySectionImage: { type: String, trim: true, default: "" },
+      originalCollectionImage: { type: String, trim: true, default: "" },
+      inspiredCollectionImage: { type: String, trim: true, default: "" },
     },
   },
   { timestamps: true },

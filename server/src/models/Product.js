@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const noteSchema = new mongoose.Schema(
   {
     label: { type: String, required: true },
+    stage: { type: String, enum: ["top", "middle", "base"], default: "top" },
     strength: { type: Number, min: 0, max: 100, default: 50 },
   },
   { _id: false },
@@ -47,6 +48,7 @@ const productSchema = new mongoose.Schema(
     size: { type: String, default: "100ml" },
     sizeOptions: [sizeOptionSchema],
     purchaseOptions: [purchaseOptionSchema],
+    linkedProduct: { type: mongoose.Schema.Types.ObjectId, ref: "Product", default: null },
     images: [{ type: String, required: true }],
     fragranceNotes: [noteSchema],
     stock: { type: Number, default: 0 },

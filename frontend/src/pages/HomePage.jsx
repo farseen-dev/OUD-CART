@@ -10,6 +10,9 @@ import {
   FiUser,
   FiWind,
 } from "react-icons/fi";
+import { ProductCard } from "../components/common/ProductCard";
+import { QuickViewModal } from "../components/common/QuickViewModal";
+import { Seo } from "../components/common/Seo";
 import { useStore } from "../contexts/StoreContext";
 import { useScrollAnimations } from "../hooks/useScrollAnimations";
 
@@ -59,21 +62,98 @@ const experiencePoints = [
   },
 ];
 
+function ProductShowcaseSection({ eyebrow, title, copy, products, viewAllTo = "/shop", query = "", onQuickView }) {
+  if (!products.length) {
+    return null;
+  }
+
+  return (
+    <section className="bg-[#050403] py-18 sm:py-20">
+      <div className="page-shell">
+        <div className="flex flex-col gap-4 border-b border-white/8 pb-7 md:flex-row md:items-end md:justify-between">
+          <div className="max-w-2xl">
+            <p className="text-[11px] uppercase tracking-[0.42em] text-[#c79d63]">{eyebrow}</p>
+            <h2 className="mt-4 font-display text-4xl text-[#fff7eb] sm:text-5xl">{title}</h2>
+            {copy ? <p className="mt-4 text-sm leading-7 text-white/58 sm:text-base">{copy}</p> : null}
+          </div>
+          <Link
+            to={query ? `${viewAllTo}?${query}` : viewAllTo}
+            className="inline-flex text-xs uppercase tracking-[0.28em] text-[#d9b57a] transition hover:text-white"
+          >
+            View All
+          </Link>
+        </div>
+
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {products.map((product) => (
+            <ProductCard key={product._id} product={product} onQuickView={onQuickView} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function HomePage() {
   const scope = useRef(null);
   useScrollAnimations(scope);
-  const { featuredProducts, products, subscribeNewsletter, homeConfig } = useStore();
+  const { featuredProducts, bestSellers, products, categories, subscribeNewsletter, homeConfig } = useStore();
   const [email, setEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
+  const [selectedProduct, setSelectedProduct] = useState(null);
 
   const showcaseProducts = useMemo(
     () => (featuredProducts.length ? featuredProducts.slice(0, 4) : products.slice(0, 4)),
     [featuredProducts, products],
   );
+  const newArrivals = useMemo(
+    () => products.filter((product) => product.newArrival).slice(0, 4),
+    [products],
+  );
+  const originalProducts = useMemo(
+    () =>
+      products
+        .filter((product) => product.productType === "original" || product.originalPerfume)
+        .slice(0, 4),
+    [products],
+  );
+  const inspiredProducts = useMemo(
+    () =>
+      products
+        .filter((product) => product.productType === "inspired" || product.inspiredPerfume)
+        .slice(0, 4),
+    [products],
+  );
+  const collectionHighlights = useMemo(
+    () =>
+      [
+        {
+          key: "original",
+          eyebrow: "Original Collection",
+          title: "Authentic luxury signatures",
+          copy: "Shop original perfume houses, private blends, and premium bottles with their own identity.",
+          image: homeConfig.originalCollectionImage || originalProducts[0]?.image || showcaseProducts[0]?.image || "",
+          to: "/shop?productType=original",
+        },
+        {
+          key: "inspired",
+          eyebrow: "Inspired Collection",
+          title: "Crafted inspired alternatives",
+          copy: "Explore high-quality inspired perfumes designed for familiar scent moods at a more accessible price.",
+          image: homeConfig.inspiredCollectionImage || inspiredProducts[0]?.image || showcaseProducts[1]?.image || showcaseProducts[0]?.image || "",
+          to: "/shop?productType=inspired",
+        },
+      ],
+    [homeConfig.inspiredCollectionImage, homeConfig.originalCollectionImage, inspiredProducts, originalProducts, showcaseProducts],
+  );
+  const homepageCategories = useMemo(() => {
+    const sorted = [...categories].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
+    const featured = sorted.filter((item) => item.featured);
+    return (featured.length ? featured : sorted).slice(0, 4);
+  }, [categories]);
 
   const heroProduct = showcaseProducts[0] || products[0];
-  const storyProduct = showcaseProducts[1] || products[1] || heroProduct;
   const subscribeProduct = showcaseProducts[3] || showcaseProducts[0] || products[0];
   const heroSlides = useMemo(() => {
     if (homeConfig.heroSlides?.length) return homeConfig.heroSlides;
@@ -121,6 +201,12 @@ export function HomePage() {
 
   return (
     <div ref={scope} className="bg-[#050403] text-[#f7f1e7]">
+      <Seo
+        title="Luxury Oud Perfumes"
+        description="Discover Noir Oudh originals and inspired perfumes, new arrivals, best sellers, and curated fragrance collections."
+        image={homeConfig.heroPoster || heroProduct?.image || "/favicon.svg"}
+        canonicalPath="/"
+      />
       <section
         className="relative h-[860px] overflow-hidden bg-[#050403] bg-[position:right_center] bg-no-repeat sm:h-[860px] lg:h-[900px] xl:h-[735px]"
       >
@@ -239,49 +325,82 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="bg-[linear-gradient(90deg,#291c12_0%,#f5ecde_36%,#f8f1e8_100%)] text-[#17120d]">
-        <div className="page-shell grid items-stretch gap-0 lg:grid-cols-[1fr_1.08fr]">
-          <div className="min-h-[28rem] overflow-hidden">
-            {storyProduct ? <img src={storyProduct.image} alt={storyProduct.name} className="h-full w-full object-cover" /> : null}
-          </div>
-          <div className="flex items-center px-8 py-14 sm:px-12 lg:px-16">
-            <div className="max-w-xl">
-              <p className="text-[11px] uppercase tracking-[0.42em] text-[#aa8552]">Our Story</p>
-              <h2 className="mt-5 font-display text-4xl leading-tight sm:text-5xl">
-                Rooted in Heritage.
-                <span className="block">Perfected by Time.</span>
-              </h2>
-              <div className="mt-6 h-px w-20 bg-[#ad8451]" />
-              <p className="mt-6 text-base leading-8 text-[#3b3024]/78">
-                Our journey begins in regions where oud, amber, smoke, and wood are treated as ceremony. Each fragrance is built as a tribute to craft, patience, and timeless luxury.
-              </p>
-              <Link to="/about" className="mt-8 inline-flex border border-[#ad8451]/48 px-7 py-4 text-xs uppercase tracking-[0.28em] text-[#3b2d1f] transition hover:bg-[#ad8451] hover:text-[#100b07]">
-                Discover Our Story
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <section className="bg-[#060504] py-18 sm:py-22">
         <div className="page-shell">
+          {homepageCategories.length ? (
+            <div className="mb-16">
+              <div className="text-center">
+                <p className="text-[11px] uppercase tracking-[0.42em] text-[#c79d63]">Categories</p>
+                <h2 className="mt-4 font-display text-4xl text-[#fff7eb] sm:text-5xl">Shop by curated category</h2>
+              </div>
+              <div className="mx-auto mt-10 grid max-w-6xl gap-5 md:grid-cols-2 xl:grid-cols-4">
+                {homepageCategories.map((category) => (
+                  <Link
+                    key={category._id}
+                    to={`/shop?category=${encodeURIComponent(category.name)}`}
+                    className="group overflow-hidden border border-[#ad8451]/10 bg-[linear-gradient(180deg,rgba(24,18,13,0.98),rgba(8,7,6,0.98))]"
+                  >
+                    <div className="relative aspect-[5/6] overflow-hidden">
+                      {category.image ? <img src={category.image} alt={category.name} className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.05]" loading="lazy" decoding="async" /> : null}
+                      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,4,3,0.08),rgba(5,4,3,0.45)_42%,rgba(5,4,3,0.94))]" />
+                      <div className="absolute inset-x-0 bottom-0 p-5">
+                        <p className="text-[10px] uppercase tracking-[0.3em] text-[#c79d63]">{category.productType || "all"}</p>
+                        <h3 className="mt-3 font-display text-2xl text-[#fff7eb]">{category.name}</h3>
+                        {category.description ? <p className="mt-3 line-clamp-2 text-sm leading-6 text-white/62">{category.description}</p> : null}
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
           <div className="text-center">
-            <p className="text-[11px] uppercase tracking-[0.42em] text-[#c79d63]">Our Collections</p>
-            <h2 className="mt-4 font-display text-4xl text-[#fff7eb] sm:text-5xl">Scents That Speak Elegance</h2>
+            <p className="text-[11px] uppercase tracking-[0.42em] text-[#c79d63]">Featured Collection</p>
+            <h2 className="mt-4 font-display text-4xl text-[#fff7eb] sm:text-5xl">Two ways to shop the house</h2>
+            <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-white/58 sm:text-base">
+              Browse the catalog as original luxury bottles or inspired alternatives, depending on what you want to discover.
+            </p>
           </div>
 
-          <div className="mt-10 grid gap-5 lg:grid-cols-4">
-            {showcaseProducts.map((product) => (
-              <article key={product._id} className="overflow-hidden border border-[#ad8451]/10 bg-[linear-gradient(180deg,rgba(24,18,13,0.98),rgba(8,7,6,0.98))]">
-                <img src={product.image} alt={product.name} className="h-80 w-full object-cover" />
-                <div className="p-5">
-                  <h3 className="font-display text-2xl text-[#fff7eb]">{product.name}</h3>
-                  <p className="mt-2 text-sm text-white/62">{product.category}</p>
-                  <Link to={`/shop/${product.slug}`} className="mt-5 inline-flex text-xs uppercase tracking-[0.28em] text-[#d9b57a] transition hover:text-white">
-                    Shop Now
-                  </Link>
+          <div className="mx-auto mt-12 grid max-w-5xl gap-5 md:grid-cols-2">
+            {collectionHighlights.map((collection, index) => (
+              <motion.article
+                key={collection.key}
+                initial={{ opacity: 0, x: index < 2 ? -120 : 120, scale: 0.94 }}
+                whileInView={{ opacity: 1, x: 0, scale: 1 }}
+                viewport={{ once: false, amount: 0.3 }}
+                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                className="group mx-auto aspect-square w-full max-w-[24rem] overflow-hidden border border-[#ad8451]/10 bg-[linear-gradient(180deg,rgba(24,18,13,0.98),rgba(8,7,6,0.98))]"
+              >
+                <div className="relative h-full">
+                  <div className="absolute inset-0 overflow-hidden">
+                    <img
+                      src={collection.image}
+                      alt={collection.title}
+                      className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.06]"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </div>
+                  <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,4,3,0.08),rgba(5,4,3,0.42)_38%,rgba(5,4,3,0.92))]" />
+                  <div className="relative flex h-full flex-col justify-end p-5 sm:p-6">
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[0.28em] text-[#c79d63]">{collection.eyebrow}</p>
+                      <h3 className="mt-3 font-display text-[1.8rem] leading-tight text-[#fff7eb] sm:text-[2rem]">{collection.title}</h3>
+                      <p className="mt-3 max-w-sm text-sm leading-6 text-white/62">{collection.copy}</p>
+                    </div>
+                    <div className="mt-6 flex items-center justify-end gap-4 border-t border-white/8 pt-4">
+                      <Link
+                        to={collection.to}
+                        className="inline-flex text-xs uppercase tracking-[0.28em] text-[#d9b57a] transition hover:text-white"
+                      >
+                        Explore Collection
+                      </Link>
+                    </div>
+                  </div>
                 </div>
-              </article>
+              </motion.article>
             ))}
           </div>
 
@@ -292,6 +411,40 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      <ProductShowcaseSection
+        eyebrow="New Arrivals"
+        title="Fresh additions to the house"
+        copy="Latest launches with modern signatures, polished presentation, and immediate presence."
+        products={newArrivals}
+        onQuickView={setSelectedProduct}
+      />
+
+      <ProductShowcaseSection
+        eyebrow="Best Sellers"
+        title="The bottles customers return for"
+        copy="Our strongest movers, chosen for their projection, refinement, and repeat appeal."
+        products={bestSellers}
+        onQuickView={setSelectedProduct}
+      />
+
+      <ProductShowcaseSection
+        eyebrow="Original Perfumes"
+        title="Authentic luxury perfume houses"
+        copy="A curated edit of original signatures from iconic perfume makers and private blends."
+        products={originalProducts}
+        onQuickView={setSelectedProduct}
+        query="category=Original%20Perfumes"
+      />
+
+      <ProductShowcaseSection
+        eyebrow="Inspired Perfumes"
+        title="Crafted interpretations with presence"
+        copy="High-quality inspired compositions built to deliver the mood and richness customers love."
+        products={inspiredProducts}
+        onQuickView={setSelectedProduct}
+        query="category=Inspired%20Perfumes"
+      />
 
       <section className="bg-[#f4ebdd] py-18 text-[#17120d] sm:py-20">
         <div className="page-shell grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
@@ -378,6 +531,7 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      <QuickViewModal product={selectedProduct} onClose={() => setSelectedProduct(null)} />
     </div>
   );
 }

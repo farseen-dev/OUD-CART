@@ -115,43 +115,69 @@ function normalizeProduct(product) {
 }
 
 export function StoreProvider({ children }) {
-  const { user, setUser, isAuthenticated } = useAuth();
+  const { user, setUser, isAuthenticated, isLoading } = useAuth();
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [homeConfig, setHomeConfig] = useState({});
-  const [cart, setCart] = useState(() => {
-    const stored = localStorage.getItem("noir-oudh-cart");
-    return stored ? JSON.parse(stored) : [];
-  });
-  const [wishlist, setWishlist] = useState(() => {
-    const stored = localStorage.getItem("noir-oudh-wishlist");
-    return stored ? JSON.parse(stored) : [];
-  });
+  const [cart, setCart] = useState([]);
+  const [wishlist, setWishlist] = useState([]);
   const [orders, setOrders] = useState([]);
   const [analytics, setAnalytics] = useState(null);
   const [adminOrders, setAdminOrders] = useState([]);
   const [adminUsers, setAdminUsers] = useState([]);
+  const [adminReviews, setAdminReviews] = useState([]);
   const [isBootstrapping, setIsBootstrapping] = useState(true);
 
   useEffect(() => {
-    localStorage.setItem("noir-oudh-cart", JSON.stringify(cart));
-  }, [cart]);
+    if (isLoading) {
+      return;
+    }
+
+    if (!isAuthenticated) {
+      setCart([]);
+      setWishlist([]);
+      localStorage.removeItem("noir-oudh-cart");
+      localStorage.removeItem("noir-oudh-wishlist");
+      return;
+    }
+
+    const storedCart = localStorage.getItem("noir-oudh-cart");
+    setCart(storedCart ? JSON.parse(storedCart) : []);
+    setWishlist(user?.wishlist || []);
+  }, [isAuthenticated, isLoading, user]);
 
   useEffect(() => {
+    if (!isAuthenticated || isLoading) {
+      return;
+    }
+
+    localStorage.setItem("noir-oudh-cart", JSON.stringify(cart));
+  }, [cart, isAuthenticated, isLoading]);
+
+  useEffect(() => {
+    if (!isAuthenticated || isLoading) {
+      return;
+    }
+
     localStorage.setItem("noir-oudh-wishlist", JSON.stringify(wishlist));
-  }, [wishlist]);
+  }, [wishlist, isAuthenticated, isLoading]);
 
   useEffect(() => {
     async function bootstrapStore() {
       try {
-        const [{ data: productsData }, { data: homeData }] = await Promise.all([
+        const [{ data: productsData }, { data: categoriesData }, { data: homeData }] = await Promise.all([
           api.get("/products"),
+          api.get("/categories"),
           api.get("/storefront/home"),
         ]);
         setProducts((productsData.products || []).map(normalizeProduct));
+        setCategories(categoriesData.categories || []);
         if (homeData.config) {
           setHomeConfig((current) => ({
             ...current,
             legacySectionImage: homeData.config.legacySectionImage || current.legacySectionImage,
+            originalCollectionImage: homeData.config.originalCollectionImage || current.originalCollectionImage,
+            inspiredCollectionImage: homeData.config.inspiredCollectionImage || current.inspiredCollectionImage,
             heroSlides: homeData.config.heroSlides || current.heroSlides,
             heroVideo: homeData.config.heroVideoUrl || current.heroVideo,
             heroPoster: homeData.config.heroPosterUrl || current.heroPoster,
@@ -162,6 +188,7 @@ export function StoreProvider({ children }) {
         }
       } catch (_error) {
         setProducts([]);
+        setCategories([]);
         setHomeConfig({});
       } finally {
         setIsBootstrapping(false);
@@ -172,18 +199,13 @@ export function StoreProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (user) {
-      setWishlist(user.wishlist || []);
-    }
-  }, [user]);
-
-  useEffect(() => {
     async function loadOrders() {
       if (!isAuthenticated) {
         setOrders([]);
         setAnalytics(null);
         setAdminOrders([]);
         setAdminUsers([]);
+        setAdminReviews([]);
         return;
       }
 
@@ -306,18 +328,42 @@ export function StoreProvider({ children }) {
     return data.order;
   }, [clearCart]);
 
+  const cancelMyOrder = useCallback(async (orderId) => {
+    try {
+      const { data } = await api.patch(`/orders/${orderId}/cancel`);
+      setOrders((current) => current.map((order) => (order._id === orderId ? data.order : order)));
+      return data.order;
+    } catch (error) {
+      throw new Error(extractErrorMessage(error, "Unable to cancel order"));
+    }
+  }, []);
+
+  const returnMyOrder = useCallback(async (orderId) => {
+    try {
+      const { data } = await api.patch(`/orders/${orderId}/return`);
+      setOrders((current) => current.map((order) => (order._id === orderId ? data.order : order)));
+      return data.order;
+    } catch (error) {
+      throw new Error(extractErrorMessage(error, "Unable to request return"));
+    }
+  }, []);
+
   const refreshAdmin = useCallback(async () => {
-    const [{ data: analyticsData }, { data: ordersData }, { data: productsData }, { data: usersData }] = await Promise.all([
+    const [{ data: analyticsData }, { data: ordersData }, { data: productsData }, { data: usersData }, { data: categoriesData }, { data: reviewsData }] = await Promise.all([
       api.get("/admin/analytics"),
       api.get("/admin/orders"),
       api.get("/products"),
       api.get("/admin/users"),
+      api.get("/categories"),
+      api.get("/admin/reviews"),
     ]);
 
     setAnalytics(analyticsData.analytics);
     setAdminOrders(ordersData.orders || []);
     setProducts((productsData.products || []).map(normalizeProduct));
     setAdminUsers((usersData.users || []).filter((user) => user.role !== "admin"));
+    setCategories(categoriesData.categories || []);
+    setAdminReviews(reviewsData.reviews || []);
   }, []);
 
   const updateAdminOrderStatus = useCallback(async (id, payload) => {
@@ -334,9 +380,26 @@ export function StoreProvider({ children }) {
     setAdminOrders((current) => current.filter((order) => order.user?._id !== id && order.user !== id));
   }, []);
 
+  const updateAdminUserBlockStatus = useCallback(async (id, isBlocked) => {
+    const { data } = await api.patch(`/admin/users/${id}/block`, { isBlocked });
+    setAdminUsers((current) => current.map((user) => (user._id === id ? data.user : user)));
+    return data.user;
+  }, []);
+
   const getAdminUserSummary = useCallback(async (id) => {
     const { data } = await api.get(`/admin/users/${id}/orders`);
     return data.summary;
+  }, []);
+
+  const updateAdminReviewStatus = useCallback(async (id, approvalStatus) => {
+    const { data } = await api.patch(`/admin/reviews/${id}`, { approvalStatus });
+    setAdminReviews((current) => current.map((review) => (review._id === id ? data.review : review)));
+    return data.review;
+  }, []);
+
+  const deleteAdminReview = useCallback(async (id) => {
+    await api.delete(`/admin/reviews/${id}`);
+    setAdminReviews((current) => current.filter((review) => review._id !== id));
   }, []);
 
   const saveHomeConfig = useCallback(async (payload) => {
@@ -344,6 +407,8 @@ export function StoreProvider({ children }) {
     setHomeConfig((current) => ({
       ...current,
       legacySectionImage: data.config.legacySectionImage || current.legacySectionImage,
+      originalCollectionImage: data.config.originalCollectionImage || current.originalCollectionImage,
+      inspiredCollectionImage: data.config.inspiredCollectionImage || current.inspiredCollectionImage,
       heroSlides: data.config.heroSlides || current.heroSlides,
       headline: data.config.heroTitle || current.headline,
       subheading: data.config.heroSubtitle || current.subheading,
@@ -393,9 +458,33 @@ export function StoreProvider({ children }) {
 
   const getProductBySlug = useCallback((slug) => products.find((item) => item.slug === slug), [products]);
 
+  const createCategory = useCallback(async (payload) => {
+    const { data } = await api.post("/categories", payload);
+    setCategories((current) =>
+      [...current, data.category].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)),
+    );
+    return data.category;
+  }, []);
+
+  const updateCategory = useCallback(async (id, payload) => {
+    const { data } = await api.put(`/categories/${id}`, payload);
+    setCategories((current) =>
+      current
+        .map((item) => (item._id === id ? data.category : item))
+        .sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)),
+    );
+    return data.category;
+  }, []);
+
+  const deleteCategory = useCallback(async (id) => {
+    await api.delete(`/categories/${id}`);
+    setCategories((current) => current.filter((item) => item._id !== id));
+  }, []);
+
   const value = useMemo(
     () => ({
       products,
+      categories,
       featuredProducts,
       bestSellers,
       homeConfig,
@@ -405,6 +494,7 @@ export function StoreProvider({ children }) {
       analytics,
       adminOrders,
       adminUsers,
+      adminReviews,
       isBootstrapping,
       addToCart,
       updateCartQuantity,
@@ -413,20 +503,28 @@ export function StoreProvider({ children }) {
       submitContact,
       subscribeNewsletter,
       placeOrder,
+      cancelMyOrder,
+      returnMyOrder,
       refreshAdmin,
       updateAdminOrderStatus,
       deleteAdminUser,
+      updateAdminUserBlockStatus,
       getAdminUserSummary,
+      updateAdminReviewStatus,
+      deleteAdminReview,
       saveHomeConfig,
       createProduct,
       updateProduct,
       deleteProduct,
+      createCategory,
+      updateCategory,
+      deleteCategory,
       uploadAdminImage,
       normalizeProduct,
       getProductBySlug,
       reloadProducts,
     }),
-    [products, featuredProducts, bestSellers, homeConfig, cart, wishlist, orders, analytics, adminOrders, adminUsers, isBootstrapping, addToCart, updateCartQuantity, clearCart, toggleWishlist, submitContact, subscribeNewsletter, placeOrder, refreshAdmin, updateAdminOrderStatus, deleteAdminUser, getAdminUserSummary, saveHomeConfig, createProduct, updateProduct, deleteProduct, uploadAdminImage, getProductBySlug, reloadProducts],
+    [products, categories, featuredProducts, bestSellers, homeConfig, cart, wishlist, orders, analytics, adminOrders, adminUsers, adminReviews, isBootstrapping, addToCart, updateCartQuantity, clearCart, toggleWishlist, submitContact, subscribeNewsletter, placeOrder, cancelMyOrder, returnMyOrder, refreshAdmin, updateAdminOrderStatus, deleteAdminUser, updateAdminUserBlockStatus, getAdminUserSummary, updateAdminReviewStatus, deleteAdminReview, saveHomeConfig, createProduct, updateProduct, deleteProduct, createCategory, updateCategory, deleteCategory, uploadAdminImage, getProductBySlug, reloadProducts],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

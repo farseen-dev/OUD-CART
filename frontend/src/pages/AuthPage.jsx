@@ -4,6 +4,21 @@ import { useLocation, useNavigate } from "react-router";
 import { useAuth } from "../contexts/AuthContext";
 import { extractErrorMessage } from "../services/api";
 
+function resolvePostAuthDestination(from, authenticatedUser) {
+  const isAuthPage = !from || from === "/auth" || from === "/login" || from === "/register";
+  const isAdminPath = typeof from === "string" && from.startsWith("/admin");
+
+  if (authenticatedUser?.role === "admin") {
+    return isAdminPath ? from : "/admin";
+  }
+
+  if (isAuthPage || isAdminPath) {
+    return "/";
+  }
+
+  return from;
+}
+
 export function AuthPage({ initialMode = "login" }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -11,7 +26,7 @@ export function AuthPage({ initialMode = "login" }) {
   const [mode, setMode] = useState(initialMode);
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const destination = location.state?.from || (user?.role === "admin" ? "/admin" : "/profile");
+  const destination = resolvePostAuthDestination(location.state?.from, user);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -27,14 +42,17 @@ export function AuthPage({ initialMode = "login" }) {
     event.preventDefault();
     try {
       setIsSubmitting(true);
+      let authenticatedUser;
+
       if (mode === "register") {
-        await register(form);
+        authenticatedUser = await register(form);
         toast.success("Account created");
       } else {
-        await login({ email: form.email, password: form.password });
+        authenticatedUser = await login({ email: form.email, password: form.password });
         toast.success("Welcome back");
       }
-      navigate(destination, { replace: true });
+
+      navigate(resolvePostAuthDestination(location.state?.from, authenticatedUser), { replace: true });
     } catch (error) {
       toast.error(extractErrorMessage(error, "Unable to continue"));
     } finally {

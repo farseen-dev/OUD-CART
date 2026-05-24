@@ -95,6 +95,12 @@ function serializeProduct(product, options = {}) {
     image: plain.image || gallery[0] || "",
     gallery,
     images: gallery,
+    linkedProductId:
+      typeof plain.linkedProduct === "object" && plain.linkedProduct !== null
+        ? String(plain.linkedProduct._id || "")
+        : plain.linkedProduct
+          ? String(plain.linkedProduct)
+          : "",
     fragranceNotes: notes,
     notes,
     purchaseOptions,

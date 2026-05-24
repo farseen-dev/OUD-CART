@@ -3,7 +3,54 @@ const User = require("../models/User");
 const { isDatabaseConnected } = require("../config/db");
 const { makeId, users } = require("../data/memoryStore");
 const { asyncHandler } = require("../utils/asyncHandler");
-const { generateToken } = require("../utils/generateToken");
+const jwt = require("jsonwebtoken");
+const { generateAccessToken, generateRefreshToken, getRefreshSecret } = require("../utils/generateToken");
+
+function getRefreshCookieOptions() {
+  const maxAge = Number(process.env.JWT_REFRESH_COOKIE_MAX_AGE_MS || 30 * 24 * 60 * 60 * 1000);
+  return {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge,
+    path: "/api/auth",
+  };
+}
+
+function attachAuthCookies(res, user) {
+  res.cookie("refreshToken", generateRefreshToken(user), getRefreshCookieOptions());
+}
+
+function clearAuthCookies(res) {
+  res.clearCookie("refreshToken", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/api/auth",
+  });
+}
+
+function buildAuthUser(user) {
+  return {
+    _id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    isBlocked: Boolean(user.isBlocked),
+    isEmailVerified: user.isEmailVerified,
+    wishlist: user.wishlist || [],
+    addresses: user.addresses || [],
+    settings: user.settings || {},
+  };
+}
+
+async function findUserById(userId) {
+  if (isDatabaseConnected()) {
+    return User.findById(userId);
+  }
+
+  return users.find((item) => item._id === userId) || null;
+}
 
 const registerUser = asyncHandler(async (req, res) => {
   const { name, email, password } = req.body;
@@ -38,6 +85,7 @@ const registerUser = asyncHandler(async (req, res) => {
       email: normalizedEmail,
       password: await bcrypt.hash(password, 10),
       role: "user",
+      isBlocked: false,
       phone: "",
       avatar: "",
       isEmailVerified: false,
@@ -50,21 +98,13 @@ const registerUser = asyncHandler(async (req, res) => {
     users.push(user);
   }
 
-  const token = generateToken(user);
+  const token = generateAccessToken(user);
+  attachAuthCookies(res, user);
 
   res.status(201).json({
     success: true,
     token,
-    user: {
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      isEmailVerified: user.isEmailVerified,
-      wishlist: user.wishlist || [],
-      addresses: user.addresses || [],
-      settings: user.settings || {},
-    },
+    user: buildAuthUser(user),
   });
 });
 
@@ -88,21 +128,19 @@ const loginUser = asyncHandler(async (req, res) => {
     throw error;
   }
 
-  const token = generateToken(user);
+  if (user.isBlocked) {
+    const error = new Error("This account has been blocked");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  const token = generateAccessToken(user);
+  attachAuthCookies(res, user);
 
   res.json({
     success: true,
     token,
-    user: {
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      isEmailVerified: user.isEmailVerified,
-      wishlist: user.wishlist || [],
-      addresses: user.addresses || [],
-      settings: user.settings || {},
-    },
+    user: buildAuthUser(user),
   });
 });
 
@@ -154,4 +192,60 @@ const verifyEmail = asyncHandler(async (req, res) => {
   res.json({ success: true, message: "Email verified successfully" });
 });
 
-module.exports = { registerUser, loginUser, getMe, forgotPassword, verifyEmail };
+const refreshAccessToken = asyncHandler(async (req, res) => {
+  const refreshToken = req.cookies.refreshToken || req.body.refreshToken;
+
+  if (!refreshToken) {
+    const error = new Error("Refresh token missing");
+    error.statusCode = 401;
+    throw error;
+  }
+
+  let decoded;
+  try {
+    decoded = jwt.verify(refreshToken, getRefreshSecret());
+  } catch (_error) {
+    clearAuthCookies(res);
+    const error = new Error("Invalid or expired refresh token");
+    error.statusCode = 401;
+    throw error;
+  }
+
+  if (decoded.tokenType !== "refresh") {
+    clearAuthCookies(res);
+    const error = new Error("Invalid refresh token");
+    error.statusCode = 401;
+    throw error;
+  }
+
+  const user = await findUserById(decoded.userId);
+
+  if (!user) {
+    clearAuthCookies(res);
+    const error = new Error("User no longer exists");
+    error.statusCode = 401;
+    throw error;
+  }
+
+  if (user.isBlocked) {
+    clearAuthCookies(res);
+    const error = new Error("This account has been blocked");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  attachAuthCookies(res, user);
+
+  res.json({
+    success: true,
+    token: generateAccessToken(user),
+    user: buildAuthUser(user),
+  });
+});
+
+const logoutUser = asyncHandler(async (_req, res) => {
+  clearAuthCookies(res);
+  res.json({ success: true, message: "Logged out" });
+});
+
+module.exports = { registerUser, loginUser, getMe, forgotPassword, verifyEmail, refreshAccessToken, logoutUser };

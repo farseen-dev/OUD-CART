@@ -129,6 +129,7 @@ function buildProductPayload(body = {}) {
     stock: sizeOptions.reduce((sum, item) => sum + Number(item.stock || 0), 0),
     originalPerfume: purchaseOptions.some((option) => option.type === "original"),
     inspiredPerfume: purchaseOptions.some((option) => option.type === "inspired"),
+    linkedProduct: body.linkedProduct || null,
   };
 }
 
@@ -154,6 +155,12 @@ async function getProductSalesSummary() {
 
   const Order = require("../models/Order");
   const sales = await Order.aggregate([
+    {
+      $match: {
+        orderStatus: { $nin: ["cancelled", "returned"] },
+        refundStatus: { $nin: ["requested", "approved", "refunded"] },
+      },
+    },
     { $unwind: "$items" },
     {
       $group: {
