@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { toast } from "react-hot-toast";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
+import { AuthPromptModal } from "../components/common/AuthPromptModal";
 import { useAuth } from "../contexts/AuthContext";
 import { useStore } from "../contexts/StoreContext";
 import { formatPrice } from "../utils/format";
@@ -9,6 +11,31 @@ export function CartPage() {
   const { isAuthenticated } = useAuth();
   const { cart, updateCartQuantity } = useStore();
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const [isGuestPromptOpen, setIsGuestPromptOpen] = useState(false);
+
+  if (!isAuthenticated) {
+    return (
+      <section className="py-16 sm:py-20">
+        <div className="page-shell">
+          <div className="mx-auto max-w-3xl border border-white/10 bg-[rgba(255,255,255,0.02)] px-6 py-12 text-center sm:px-10 sm:py-16">
+            <p className="text-[11px] uppercase tracking-[0.32em] text-[#c79d63]">Cart</p>
+            <h1 className="mt-4 font-display text-4xl text-[#fff8ef] sm:text-5xl">Login to view your bag</h1>
+            <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-white/58 sm:text-base">
+              Your shopping bag is available after login. Sign in to save items, review your bag, and continue to checkout.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+              <Link to="/auth" state={{ from: "/cart" }} className="gold-button">
+                Login
+              </Link>
+              <Link to="/shop" className="ghost-button">
+                Continue Shopping
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="py-16 sm:py-20">
@@ -116,8 +143,7 @@ export function CartPage() {
                   return;
                 }
                 if (!isAuthenticated) {
-                  toast.error("Please log in before checkout");
-                  navigate("/auth", { state: { from: "/cart" } });
+                  setIsGuestPromptOpen(true);
                   return;
                 }
                 navigate("/checkout");
@@ -125,6 +151,15 @@ export function CartPage() {
             >
               Proceed to Checkout
             </button>
+            <AuthPromptModal
+              isOpen={isGuestPromptOpen}
+              onClose={() => setIsGuestPromptOpen(false)}
+              intent="cart"
+              from="/cart"
+              title="Login to continue checkout"
+              copy="Sign in to review your bag, save your items, and continue to checkout."
+              secondaryLabel="Continue Shopping"
+            />
           </aside>
         </div>
       </div>

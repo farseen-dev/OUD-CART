@@ -327,13 +327,6 @@ function Navbar() {
             <NavLink
               to="/wishlist"
               aria-label="Wishlist"
-              onClick={(event) => {
-                if (isAuthenticated) {
-                  return;
-                }
-                event.preventDefault();
-                navigate("/auth", { state: { from: "/wishlist" } });
-              }}
               className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-white transition duration-300 hover:-translate-y-0.5 hover:text-[#f0dec0]"
             >
               <FiHeart size={18} />
@@ -349,7 +342,7 @@ function Navbar() {
               aria-label="Cart"
               onClick={() => {
                 if (!isAuthenticated) {
-                  navigate("/auth", { state: { from: "/cart" } });
+                  navigate("/cart");
                   return;
                 }
                 setIsCartOpen(true);

@@ -1,16 +1,8 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { toast } from "react-hot-toast";
 import { useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
-import { useAuth } from "../../contexts/AuthContext";
-import { useStore } from "../../contexts/StoreContext";
 import { formatPrice } from "../../utils/format";
 
 function QuickViewContent({ product, onClose }) {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { isAuthenticated } = useAuth();
-  const { addToCart, cart } = useStore();
   const gallery = useMemo(() => product?.gallery?.length ? product.gallery : [product?.image].filter(Boolean), [product]);
   const [activeImage, setActiveImage] = useState(gallery[0] || product?.image || "");
   const [selectedPurchaseType, setSelectedPurchaseType] = useState(product?.defaultPurchaseType || product?.purchaseOptions?.[0]?.type || "original");
@@ -21,10 +13,10 @@ function QuickViewContent({ product, onClose }) {
   }, [gallery, product?.image]);
 
   const selectedPurchaseOption =
-    product?.purchaseOptions?.find((option) => option.type === selectedPurchaseType) ||
-    product?.purchaseOptions?.find((option) => option.type === product?.defaultPurchaseType) ||
-    product?.purchaseOptions?.[0] ||
-    null;
+    product?.purchaseOptions?.find((option) => option.type === selectedPurchaseType)
+    || product?.purchaseOptions?.find((option) => option.type === product?.defaultPurchaseType)
+    || product?.purchaseOptions?.[0]
+    || null;
   const activeSizeOptions = selectedPurchaseOption?.sizeOptions?.length ? selectedPurchaseOption.sizeOptions : product?.sizeOptions || [];
 
   useEffect(() => {
@@ -36,10 +28,10 @@ function QuickViewContent({ product, onClose }) {
   }, [activeSizeOptions, product?.size]);
 
   const selectedSizeOption =
-    activeSizeOptions.find((item) => item.label === selectedSize) ||
-    selectedPurchaseOption?.sizeOptions?.[0] ||
-    product?.sizeOptions?.[0] ||
-    null;
+    activeSizeOptions.find((item) => item.label === selectedSize)
+    || selectedPurchaseOption?.sizeOptions?.[0]
+    || product?.sizeOptions?.[0]
+    || null;
   const activePrice = selectedSizeOption?.discountPrice > 0
     ? selectedSizeOption.discountPrice
     : selectedSizeOption?.price > 0
@@ -47,12 +39,6 @@ function QuickViewContent({ product, onClose }) {
       : selectedPurchaseOption?.discountPrice > 0
         ? selectedPurchaseOption.discountPrice
         : selectedPurchaseOption?.price ?? product.price;
-  const isSelectedVariantInCart = cart.some(
-    (item) =>
-      item.productId === product?._id
-      && item.purchaseType === (selectedPurchaseOption?.type || product?.defaultPurchaseType || "original")
-      && item.sizeLabel === selectedSize,
-  );
   const selectedStock = Number(selectedSizeOption?.stock ?? product?.stock ?? 0);
 
   return (
@@ -81,10 +67,12 @@ function QuickViewContent({ product, onClose }) {
           </div>
         ) : null}
       </div>
+
       <div className="flex flex-col justify-center">
         <p className="eyebrow">{product.category}</p>
         <h3 className="font-display text-5xl leading-none">{product.name}</h3>
         <p className="mt-5 text-base leading-8 text-white/70">{product.description}</p>
+
         {product.purchaseOptions?.length > 1 ? (
           <div className="mt-6 flex flex-wrap gap-3">
             {product.purchaseOptions.map((option) => (
@@ -103,6 +91,7 @@ function QuickViewContent({ product, onClose }) {
             ))}
           </div>
         ) : null}
+
         {activeSizeOptions.length ? (
           <div className="mt-6">
             <div className="flex items-center justify-between gap-4">
@@ -130,8 +119,9 @@ function QuickViewContent({ product, onClose }) {
             </div>
           </div>
         ) : null}
+
         <div className="mt-6 space-y-3">
-          {product.notes.map((note) => (
+          {(product.notes || []).map((note) => (
             <div key={note.label}>
               <div className="mb-2 flex justify-between text-xs uppercase tracking-[0.26em] text-white/55">
                 <span>{note.label}</span>
@@ -146,7 +136,8 @@ function QuickViewContent({ product, onClose }) {
             </div>
           ))}
         </div>
-        <div className="mt-8 flex items-center justify-between gap-4">
+
+        <div className="mt-8 flex items-end justify-between gap-4 border-t border-white/8 pt-6">
           <div>
             <p className="text-2xl font-semibold text-[#f0d7a1]">{formatPrice(activePrice)}</p>
             <p className="mt-1 text-[10px] uppercase tracking-[0.24em] text-white/45">
@@ -155,25 +146,10 @@ function QuickViewContent({ product, onClose }) {
           </div>
           <button
             type="button"
-            className="gold-button"
-            onClick={() => {
-              if (!isAuthenticated) {
-                onClose();
-                navigate("/auth", { state: { from: location.pathname } });
-                return;
-              }
-              if (isSelectedVariantInCart) {
-                onClose();
-                navigate("/cart");
-                return;
-              }
-              addToCart(product, 1, selectedSize, selectedPurchaseOption?.type || product?.defaultPurchaseType || "original");
-              toast.success("Added to cart");
-              onClose();
-            }}
-            disabled={selectedStock <= 0}
+            className="ghost-button px-5 py-3 text-[10px]"
+            onClick={onClose}
           >
-            {selectedStock <= 0 ? "Out of Stock" : isSelectedVariantInCart ? "View Cart" : "Add to Cart"}
+            Close Preview
           </button>
         </div>
       </div>
