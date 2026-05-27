@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "react-hot-toast";
-import { PageHero } from "../components/common/PageHero";
 import { useAuth } from "../contexts/AuthContext";
 import { useStore } from "../contexts/StoreContext";
 import { api, extractErrorMessage } from "../services/api";
@@ -50,6 +49,7 @@ export function CheckoutPage() {
   const discount = 0;
   const total = subtotal + shipping + tax - discount;
   const selectedAddress = addresses.find((address) => address._id === selectedAddressId) || null;
+  const selectedPaymentOption = paymentOptions.find((option) => option.id === paymentMethod) || paymentOptions[0];
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -134,19 +134,16 @@ export function CheckoutPage() {
 
   return (
     <section className="page-shell py-16 sm:py-20">
-      <PageHero
-        eyebrow="Checkout"
-        title="Confirm your address, choose how you want to pay, and place your order with confidence."
-        copy="A calmer checkout flow with saved delivery addresses, payment selection, and a clear order summary."
-      />
-
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1.05fr)_420px] xl:gap-10">
         <div className="space-y-8">
           <section className="dashboard-panel rounded-[30px] p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="text-xs uppercase tracking-[0.3em] text-[#c6a15b]">Delivery Address</p>
-                <h2 className="mt-3 font-display text-3xl text-white">Choose a saved address</h2>
+                <h2 className="mt-3 font-display text-3xl text-white">Choose where this order should arrive</h2>
+                <p className="mt-3 max-w-2xl text-sm leading-7 text-white/55">
+                  Saved addresses appear here so you can move through checkout without filling everything again.
+                </p>
               </div>
               <Link to="/profile" className="ghost-button">
                 Manage Addresses
@@ -182,22 +179,22 @@ export function CheckoutPage() {
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <p className="text-base font-semibold text-white">{address.name || user?.name}</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-base font-semibold text-white">{address.name || user?.name}</p>
+                          {address.isDefault ? (
+                            <span className="rounded-full border border-[#c6a15b]/26 px-3 py-1 text-[10px] uppercase tracking-[0.24em] text-[#dcbc84]">
+                              Default
+                            </span>
+                          ) : null}
+                        </div>
                         <p className="mt-2 text-sm leading-7 text-white/62">{formatAddressLine(address)}</p>
                         {address.phone ? <p className="mt-2 text-sm text-white/50">{address.phone}</p> : null}
                       </div>
-                      <div className="flex flex-col items-end gap-2">
-                        {address.isDefault ? (
-                          <span className="rounded-full border border-[#c6a15b]/26 px-3 py-1 text-[10px] uppercase tracking-[0.24em] text-[#dcbc84]">
-                            Default
-                          </span>
-                        ) : null}
-                        <span
-                          className={`inline-flex h-5 w-5 rounded-full border ${
-                            active ? "border-[#dcbc84] bg-[#dcbc84]" : "border-white/25"
-                          }`}
-                        />
-                      </div>
+                      <span
+                        className={`mt-1 inline-flex h-5 w-5 flex-none rounded-full border ${
+                          active ? "border-[#dcbc84] bg-[#dcbc84] shadow-[0_0_0_4px_rgba(220,188,132,0.14)]" : "border-white/25"
+                        }`}
+                      />
                     </div>
                   </button>
                 );
@@ -208,6 +205,9 @@ export function CheckoutPage() {
           <section className="dashboard-panel rounded-[30px] p-6 sm:p-8">
             <p className="text-xs uppercase tracking-[0.3em] text-[#c6a15b]">Payment Method</p>
             <h2 className="mt-3 font-display text-3xl text-white">Select how you want to pay</h2>
+            <p className="mt-3 max-w-2xl text-sm leading-7 text-white/55">
+              Pick the method you want us to attach to this order now. You can still review everything before placing it.
+            </p>
 
             <div className="mt-6 grid gap-4">
               {paymentOptions.map((option) => {
@@ -223,19 +223,19 @@ export function CheckoutPage() {
                         ? "border-[#c6a15b]/40 bg-[linear-gradient(135deg,rgba(198,161,91,0.16),rgba(198,161,91,0.05))]"
                         : "border-white/10 bg-black/20 hover:border-[#c6a15b]/18 hover:bg-black/28"
                     }`}
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <p className="text-base font-semibold text-white">{option.label}</p>
-                        <p className="mt-2 text-sm leading-7 text-white/58">{option.copy}</p>
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <p className="text-base font-semibold text-white">{option.label}</p>
+                          <p className="mt-2 text-sm leading-7 text-white/58">{option.copy}</p>
+                        </div>
+                        <span
+                          className={`mt-1 inline-flex h-5 w-5 flex-none rounded-full border ${
+                            active ? "border-[#dcbc84] bg-[#dcbc84] shadow-[0_0_0_4px_rgba(220,188,132,0.14)]" : "border-white/25"
+                          }`}
+                        />
                       </div>
-                      <span
-                        className={`inline-flex h-5 w-5 rounded-full border ${
-                          active ? "border-[#dcbc84] bg-[#dcbc84]" : "border-white/25"
-                        }`}
-                      />
-                    </div>
-                  </button>
+                    </button>
                 );
               })}
             </div>
@@ -245,6 +245,11 @@ export function CheckoutPage() {
         <aside className="dashboard-panel h-fit rounded-[30px] p-6 sm:p-8 xl:sticky xl:top-32">
           <p className="text-xs uppercase tracking-[0.3em] text-[#c6a15b]">Order Summary</p>
           <h2 className="mt-3 font-display text-3xl text-white">Review before placing</h2>
+          <div className="mt-5 rounded-[22px] border border-white/10 bg-[linear-gradient(135deg,rgba(198,161,91,0.12),rgba(0,0,0,0.08))] p-4">
+            <p className="text-[10px] uppercase tracking-[0.24em] text-[#dcbc84]">Selected payment</p>
+            <p className="mt-2 text-base font-semibold text-white">{selectedPaymentOption.label}</p>
+            <p className="mt-1 text-sm leading-6 text-white/55">{selectedPaymentOption.copy}</p>
+          </div>
 
           <div className="mt-6">
             <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3 text-[11px] uppercase tracking-[0.24em] text-white/45">
@@ -264,7 +269,7 @@ export function CheckoutPage() {
                 >
                   <img src={item.image} alt={item.name} className="h-20 w-18 rounded-[16px] object-cover" />
                   <div className="min-w-0 flex-1">
-                    <p className="font-display text-2xl leading-tight text-white">{item.name}</p>
+                    <p className="font-display text-[1.7rem] leading-tight text-white">{item.name}</p>
                     <p className="mt-2 text-sm text-white/55">{itemMeta}</p>
                   </div>
                   <p className="text-sm font-medium text-[#f0d7a1]">{formatPrice(item.price * item.quantity)}</p>
@@ -276,7 +281,7 @@ export function CheckoutPage() {
 
           <div className="mt-8 space-y-3 text-sm text-white/70">
             <div className="flex justify-between">
-              <span>Product details</span>
+              <span>Subtotal</span>
               <span>{formatPrice(subtotal)}</span>
             </div>
             <div className="flex justify-between">
@@ -298,9 +303,9 @@ export function CheckoutPage() {
           </div>
 
           <div className="mt-6 rounded-[22px] border border-white/10 bg-black/20 p-5 text-sm leading-7 text-white/60">
-            {paymentMethod === "cod"
-              ? "Cash on Delivery selected. Your order will be placed now and payment will be collected on delivery."
-              : "Razorpay selected. The order will be created with Razorpay saved as the chosen payment method, ready for live payment integration."}
+            {selectedAddress
+              ? `Delivering to ${selectedAddress.city || selectedAddress.state || selectedAddress.country || "your saved address"} with ${selectedPaymentOption.label}.`
+              : "Select a delivery address to unlock order placement."}
           </div>
 
           <button

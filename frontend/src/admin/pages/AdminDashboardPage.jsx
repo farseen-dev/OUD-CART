@@ -17,6 +17,7 @@ import {
   UsersTab,
 } from "../components/AdminDashboardTabs";
 import { LOW_STOCK_THRESHOLD, defaultAdminTab, emptyCategoryForm, isValidAdminTab } from "../config/adminConfig";
+import { downloadInvoiceDocument } from "../../utils/invoiceDownload";
 import { formatPrice } from "../../utils/format";
 
 function isRevenueEligibleOrder(order) {
@@ -443,106 +444,11 @@ export function AdminDashboardPage() {
   };
 
   const downloadInvoice = (order) => {
-    const invoiceWindow = window.open("", "_blank", "width=980,height=760");
-
-    if (!invoiceWindow) {
-      toast.error("Enable popups to download the invoice");
-      return;
-    }
-
-    const itemRows = (order.items || [])
-      .map(
-        (item) => `
-          <tr>
-            <td>${item.name || "Perfume"}</td>
-            <td>${item.sizeLabel || "-"}</td>
-            <td>${item.quantity || 0}</td>
-            <td>${formatPrice((item.price || 0) * (item.quantity || 0))}</td>
-          </tr>
-        `,
-      )
-      .join("");
-
-    const customerName = order.user?.name || order.shippingAddress?.name || "Customer";
-    const invoiceMarkup = `
-      <!doctype html>
-      <html>
-        <head>
-          <meta charset="utf-8" />
-          <title>Invoice ${order._id}</title>
-          <style>
-            body { font-family: Arial, sans-serif; color: #16110d; margin: 0; padding: 40px; }
-            .shell { max-width: 900px; margin: 0 auto; }
-            .header { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; }
-            .brand { font-size: 34px; font-weight: 700; margin: 0; }
-            .sub { color: #8a6528; letter-spacing: 0.24em; font-size: 11px; text-transform: uppercase; margin-top: 8px; }
-            .title { font-size: 28px; margin: 0 0 8px; }
-            .meta, .address, .totals { margin-top: 32px; }
-            .label { color: #8a6528; letter-spacing: 0.22em; font-size: 11px; text-transform: uppercase; margin-bottom: 12px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-            th, td { text-align: left; padding: 14px 10px; border-bottom: 1px solid #ddd3c5; font-size: 14px; }
-            th { color: #6f5733; font-size: 12px; text-transform: uppercase; letter-spacing: 0.18em; }
-            .totals-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 14px; }
-            .total-strong { font-size: 20px; font-weight: 700; }
-            @media print { body { padding: 20px; } }
-          </style>
-        </head>
-        <body>
-          <div class="shell">
-            <div class="header">
-              <div>
-                <h1 class="brand">Noir Oudh</h1>
-                <div class="sub">The Essence Of Legacy</div>
-              </div>
-              <div>
-                <h2 class="title">Invoice</h2>
-                <div><strong>Order:</strong> ${order._id}</div>
-                <div><strong>Date:</strong> ${new Date(order.createdAt || Date.now()).toLocaleDateString()}</div>
-                <div><strong>Status:</strong> ${order.orderStatus || "processing"}</div>
-                <div><strong>Payment:</strong> ${order.paymentMethod || "-"}</div>
-              </div>
-            </div>
-
-            <div class="address">
-              <div class="label">Billing / Shipping</div>
-              <div><strong>${customerName}</strong></div>
-              <div>${order.shippingAddress?.fullAddress || "-"}</div>
-              <div>${order.shippingAddress?.city || ""}${order.shippingAddress?.city && order.shippingAddress?.state ? ", " : ""}${order.shippingAddress?.state || ""}</div>
-              <div>${order.shippingAddress?.country || ""} ${order.shippingAddress?.zip || ""}</div>
-              <div>${order.shippingAddress?.phone || ""}</div>
-            </div>
-
-            <div class="meta">
-              <div class="label">Items</div>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Product</th>
-                    <th>Size</th>
-                    <th>Qty</th>
-                    <th>Total</th>
-                  </tr>
-                </thead>
-                <tbody>${itemRows}</tbody>
-              </table>
-            </div>
-
-            <div class="totals">
-              <div class="label">Totals</div>
-              <div class="totals-row"><span>Subtotal</span><span>${formatPrice(order.subtotal || 0)}</span></div>
-              <div class="totals-row"><span>Shipping</span><span>${formatPrice(order.shippingAmount || 0)}</span></div>
-              <div class="totals-row"><span>Tax</span><span>${formatPrice(order.taxAmount || 0)}</span></div>
-              <div class="totals-row total-strong"><span>Total</span><span>${formatPrice(order.totalAmount || 0)}</span></div>
-            </div>
-          </div>
-          <script>window.onload = function() { window.print(); };</script>
-        </body>
-      </html>
-    `;
-
-    invoiceWindow.document.open();
-    invoiceWindow.document.write(invoiceMarkup);
-    invoiceWindow.document.close();
+    downloadInvoiceDocument(order, {
+      formatPrice,
+      formatDate: (value) => new Date(value || Date.now()).toLocaleDateString(),
+    });
+    toast.success("Invoice downloaded");
   };
 
   const saveProductStock = async (
@@ -622,11 +528,25 @@ export function AdminDashboardPage() {
 
             <div className="scrollbar-hidden min-h-0 space-y-6 overflow-y-auto pr-1">
               <div className="admin-hero-panel">
-                <p className="text-xs uppercase tracking-[0.34em] text-[#a8854d]">Dashboard</p>
-                <h2 className="mt-3 font-display text-5xl text-[#18130f]">Luxury Commerce Operations</h2>
-                <p className="mt-4 max-w-3xl text-sm leading-7 text-[#3b3228]/74">
-                  A calmer control room for catalog curation, customer insight, low-stock monitoring, and polished fulfillment.
-                </p>
+                <div className="flex flex-wrap items-start justify-between gap-6">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.24em] text-slate-500">Dashboard</p>
+                    <h2 className="mt-3 font-display text-5xl text-slate-900">Commerce overview</h2>
+                    <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-500">
+                      A minimal workspace for inventory, customer activity, reviews, storefront media, and fulfillment.
+                    </p>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-[18px] border border-slate-200 bg-slate-50 px-5 py-4">
+                      <p className="text-[10px] uppercase tracking-[0.2em] text-slate-500">Orders</p>
+                      <p className="mt-2 font-display text-3xl text-slate-900">{adminOrders.length}</p>
+                    </div>
+                    <div className="rounded-[18px] border border-slate-200 bg-slate-50 px-5 py-4">
+                      <p className="text-[10px] uppercase tracking-[0.2em] text-slate-500">Customers</p>
+                      <p className="mt-2 font-display text-3xl text-slate-900">{customerUsers.length}</p>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               {activeTab === "overview" ? (

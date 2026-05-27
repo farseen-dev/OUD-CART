@@ -18,7 +18,7 @@ function getBadgeLabel(product) {
   return product.productType === "inspired" ? "Inspired" : "Original";
 }
 
-export function ProductCard({ product, onQuickView, viewMode = "grid" }) {
+export function ProductCard({ product, onQuickView, viewMode = "grid", size = "default" }) {
   const location = useLocation();
   const { isAuthenticated } = useAuth();
   const { wishlist, toggleWishlist, addToCart } = useStore();
@@ -43,6 +43,7 @@ export function ProductCard({ product, onQuickView, viewMode = "grid" }) {
         : defaultPurchaseOption?.price ?? product.price;
   const badgeLabel = getBadgeLabel(product);
   const typeLabel = product.productType === "inspired" ? "Inspired" : "Original";
+  const isCompactGrid = viewMode === "grid" && size === "compact";
   const fragranceCategory = product.gender
     ? `${String(product.gender).replace(/^./, (char) => char.toUpperCase())}'s Fragrance`
     : product.category || "Signature Fragrance";
@@ -164,58 +165,60 @@ export function ProductCard({ product, onQuickView, viewMode = "grid" }) {
       <motion.article
         whileHover={{ y: -4 }}
         transition={{ duration: 0.22 }}
-        className="group relative flex h-full min-h-[420px] w-full flex-col overflow-hidden rounded-[28px] border border-[#ad8451]/16 bg-[linear-gradient(180deg,rgba(19,15,11,0.98),rgba(8,7,6,0.98))] shadow-[0_18px_50px_rgba(0,0,0,0.22)] transition duration-300 hover:border-[#c79d63]/34 hover:shadow-[0_24px_60px_rgba(173,132,81,0.08)]"
+        className={`group relative flex h-full w-full flex-col overflow-hidden border border-[#ad8451]/16 bg-[linear-gradient(180deg,rgba(19,15,11,0.98),rgba(8,7,6,0.98))] shadow-[0_18px_50px_rgba(0,0,0,0.22)] transition duration-300 hover:border-[#c79d63]/34 hover:shadow-[0_24px_60px_rgba(173,132,81,0.08)] ${
+          isCompactGrid ? "min-h-[340px] rounded-[24px]" : "min-h-[420px] rounded-[28px]"
+        }`}
       >
         <Link to={`/perfume/${product.slug}`} aria-label={`View details for ${product.name}`} className="absolute inset-0 z-10" />
 
-        <div className="relative overflow-hidden p-3 pb-0">
-          <div className="relative overflow-hidden rounded-[22px] border border-white/8 bg-[#0d0b09]">
+        <div className={`relative overflow-hidden ${isCompactGrid ? "p-2.5 pb-0" : "p-3 pb-0"}`}>
+          <div className={`relative overflow-hidden border border-white/8 bg-[#0d0b09] ${isCompactGrid ? "rounded-[18px]" : "rounded-[22px]"}`}>
             <img
               src={product.image}
               alt={product.name}
-              className="aspect-[4/4] w-full object-cover transition duration-700 group-hover:scale-[1.05]"
+              className={`w-full object-cover transition duration-700 group-hover:scale-[1.05] ${isCompactGrid ? "aspect-[4/4.2]" : "aspect-[4/4]"}`}
               loading="lazy"
               decoding="async"
             />
             <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(8,7,6,0.02),rgba(8,7,6,0.16)_56%,rgba(8,7,6,0.76)_100%)]" />
-            <div className="absolute left-4 top-4 z-20 rounded-full border border-[#ad8451]/20 bg-[rgba(8,7,6,0.78)] px-3 py-1.5 text-[9px] uppercase tracking-[0.28em] text-[#f0d7a1]">
+            <div className={`absolute z-20 rounded-full border border-[#ad8451]/20 bg-[rgba(8,7,6,0.78)] uppercase text-[#f0d7a1] ${isCompactGrid ? "left-3 top-3 px-2.5 py-1 text-[8px] tracking-[0.24em]" : "left-4 top-4 px-3 py-1.5 text-[9px] tracking-[0.28em]"}`}>
               {badgeLabel}
             </div>
             <button
               type="button"
               onClick={handleWishlistToggle}
-              className={`absolute right-4 top-4 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition ${
+              className={`absolute z-20 inline-flex items-center justify-center rounded-full border backdrop-blur-md transition ${isCompactGrid ? "right-3 top-3 h-9 w-9" : "right-4 top-4 h-10 w-10"} ${
                 isWishlisted
                   ? "border-[#f36b7f]/60 bg-[#3a1118]/90 text-[#ff6b81]"
                   : "border-white/10 bg-[rgba(8,7,6,0.56)] text-white/80 hover:border-[#c79d63]/35 hover:text-[#f0d7a1]"
               }`}
               aria-label="Toggle wishlist"
             >
-              <FiHeart size={15} fill={isWishlisted ? "currentColor" : "none"} />
+              <FiHeart size={isCompactGrid ? 14 : 15} fill={isWishlisted ? "currentColor" : "none"} />
             </button>
           </div>
         </div>
 
-        <div className="relative z-20 flex flex-1 flex-col px-5 pb-5 pt-5">
+        <div className={`relative z-20 flex flex-1 flex-col ${isCompactGrid ? "px-4 pb-4 pt-4" : "px-5 pb-5 pt-5"}`}>
           <div className="min-w-0">
-            <p className="text-[10px] uppercase tracking-[0.28em] text-[#d1b07a]">{fragranceCategory}</p>
-            <h3 className="mt-3 line-clamp-2 min-h-[58px] font-display text-[1.18rem] leading-[1.02] text-[#fff7eb] transition group-hover:text-white">
+            <p className={`uppercase text-[#d1b07a] ${isCompactGrid ? "text-[9px] tracking-[0.24em]" : "text-[10px] tracking-[0.28em]"}`}>{fragranceCategory}</p>
+            <h3 className={`line-clamp-2 font-display leading-[1.02] text-[#fff7eb] transition group-hover:text-white ${isCompactGrid ? "mt-2 min-h-[48px] text-[1rem]" : "mt-3 min-h-[58px] text-[1.18rem]"}`}>
               {product.name}
             </h3>
-            <p className="mt-4 text-[10px] uppercase tracking-[0.24em] text-white/36">{typeLabel}</p>
+            <p className={`uppercase text-white/36 ${isCompactGrid ? "mt-3 text-[9px] tracking-[0.2em]" : "mt-4 text-[10px] tracking-[0.24em]"}`}>{typeLabel}</p>
           </div>
 
-          <div className="mt-5 flex items-end justify-between gap-4 border-t border-white/8 pt-5">
+          <div className={`flex items-end justify-between gap-4 border-t border-white/8 ${isCompactGrid ? "mt-4 pt-4" : "mt-5 pt-5"}`}>
             <div>
-              <p className="text-[2rem] font-medium leading-none text-[#f0d7a1]">{formatPrice(displayPrice)}</p>
+              <p className={`${isCompactGrid ? "text-[1.6rem]" : "text-[2rem]"} font-medium leading-none text-[#f0d7a1]`}>{formatPrice(displayPrice)}</p>
             </div>
             <button
               type="button"
               onClick={handleAddToCart}
-              className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[#d8b57a] bg-[linear-gradient(135deg,#f2d39e,#c9974e)] text-[#1f160f] shadow-[0_10px_24px_rgba(173,132,81,0.24)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(173,132,81,0.34)]"
+              className={`inline-flex items-center justify-center rounded-full border border-[#d8b57a] bg-[linear-gradient(135deg,#f2d39e,#c9974e)] text-[#1f160f] shadow-[0_10px_24px_rgba(173,132,81,0.24)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(173,132,81,0.34)] ${isCompactGrid ? "h-10 w-10" : "h-12 w-12"}`}
               aria-label={`Add ${product.name} to cart`}
             >
-              <FiShoppingBag size={17} />
+              <FiShoppingBag size={isCompactGrid ? 15 : 17} />
             </button>
           </div>
         </div>

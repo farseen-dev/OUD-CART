@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FiArrowLeft, FiHeart, FiSearch, FiShoppingBag, FiUser, FiX } from "react-icons/fi";
+import { FiArrowLeft, FiHeart, FiLogOut, FiSearch, FiShoppingBag } from "react-icons/fi";
 import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "../../contexts/AuthContext";
 import { useStore } from "../../contexts/StoreContext";
@@ -12,6 +12,27 @@ const navItems = [
   { label: "About", to: "/about" },
   { label: "Contact", to: "/contact" },
 ];
+
+function getNameBadge(name = "") {
+  const parts = String(name || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (!parts.length) {
+    return "NA";
+  }
+
+  const firstInitial = parts[0].charAt(0).toUpperCase();
+  if (parts.length === 1) {
+    return firstInitial;
+  }
+
+  const lastPart = parts.length > 1 ? parts[parts.length - 1] : parts[0];
+  const lastInitial = lastPart.charAt(lastPart.length - 1).toUpperCase();
+
+  return `${firstInitial}${lastInitial}`;
+}
 
 function CartDrawer({ isOpen, onClose }) {
   const navigate = useNavigate();
@@ -164,10 +185,15 @@ function Navbar() {
   const searchRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const { isAuthenticated, isAdmin } = useAuth();
+  const { isAuthenticated, isAdmin, logout, user } = useAuth();
   const { cart, wishlist, products } = useStore();
   const profilePath = isAdmin ? "/admin" : "/profile";
-  const hideProfileShortcut = location.pathname === "/profile" || location.pathname === "/admin";
+  const isProfileRoute = location.pathname === "/profile";
+  const isCartRoute = location.pathname === "/cart";
+  const isWishlistRoute = location.pathname === "/wishlist";
+  const hideProfileShortcut = isProfileRoute || location.pathname === "/admin";
+  const hideWishlistShortcut = isProfileRoute || isWishlistRoute;
+  const hideCartShortcut = isProfileRoute || isCartRoute;
   const normalizedSearch = search.trim().toLowerCase();
   const suggestions = useMemo(() => {
     if (normalizedSearch.length < 2) {
@@ -194,6 +220,11 @@ function Navbar() {
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  useEffect(() => {
+    document.body.style.overflow = "";
+    setIsCartOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     setSearch(searchParams.get("search") || "");
@@ -324,49 +355,66 @@ function Navbar() {
               ) : null}
             </div>
 
-            <NavLink
-              to="/wishlist"
-              aria-label="Wishlist"
-              className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-white transition duration-300 hover:-translate-y-0.5 hover:text-[#f0dec0]"
-            >
-              <FiHeart size={18} />
-              {isAuthenticated && wishlist.length ? (
-                <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[10px] font-semibold text-black">
-                  {wishlist.length}
-                </span>
-              ) : null}
-            </NavLink>
+            {hideWishlistShortcut ? null : (
+              <NavLink
+                to="/wishlist"
+                aria-label="Wishlist"
+                className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-white transition duration-300 hover:-translate-y-0.5 hover:text-[#f0dec0]"
+              >
+                <FiHeart size={18} />
+                {isAuthenticated && wishlist.length ? (
+                  <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[10px] font-semibold text-black">
+                    {wishlist.length}
+                  </span>
+                ) : null}
+              </NavLink>
+            )}
 
-            <button
-              type="button"
-              aria-label="Cart"
-              onClick={() => {
-                if (!isAuthenticated) {
-                  navigate("/cart");
-                  return;
-                }
-                setIsCartOpen(true);
-              }}
-              className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-white transition duration-300 hover:-translate-y-0.5 hover:text-[#f0dec0]"
-            >
-              <FiShoppingBag size={18} />
-              {isAuthenticated && cart.length ? (
-                <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#c6a15b] px-1 text-[10px] font-semibold text-black">
-                  {cart.length}
-                </span>
-              ) : null}
-            </button>
+            {hideCartShortcut ? null : (
+              <button
+                type="button"
+                aria-label="Cart"
+                onClick={() => {
+                  if (!isAuthenticated) {
+                    navigate("/cart");
+                    return;
+                  }
+                  setIsCartOpen(true);
+                }}
+                className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-white transition duration-300 hover:-translate-y-0.5 hover:text-[#f0dec0]"
+              >
+                <FiShoppingBag size={18} />
+                {isAuthenticated && cart.length ? (
+                  <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#c6a15b] px-1 text-[10px] font-semibold text-black">
+                    {cart.length}
+                  </span>
+                ) : null}
+              </button>
+            )}
 
             {isAuthenticated ? (
-              !hideProfileShortcut ? (
-                <NavLink
-                  to={profilePath}
-                  aria-label={isAdmin ? "Admin atelier" : "Profile"}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/14 text-white transition duration-300 hover:-translate-y-0.5 hover:border-[#f0dec0]/45 hover:text-[#f0dec0]"
-                >
-                  <FiUser size={18} />
-                </NavLink>
-              ) : null
+              <>
+                {!hideProfileShortcut ? (
+                  <NavLink
+                    to={profilePath}
+                    aria-label={isAdmin ? "Admin atelier" : "Profile"}
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#c6a15b]/20 bg-[#c6a15b]/10 font-display text-lg text-[#f0d7a1] transition duration-300 hover:-translate-y-0.5 hover:border-[#f0dec0]/45 hover:bg-[#c6a15b]/16 hover:text-[#fff7eb]"
+                  >
+                    {getNameBadge(user?.name)}
+                  </NavLink>
+                ) : null}
+                {isProfileRoute ? (
+                  <button
+                    type="button"
+                    onClick={logout}
+                    aria-label="Logout"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#c66d63]/22 px-4 text-[11px] uppercase tracking-[0.24em] text-[#f2c1bb] transition duration-300 hover:-translate-y-0.5 hover:border-[#c66d63]/38 hover:text-white"
+                  >
+                    <FiLogOut size={16} />
+                    <span className="hidden sm:inline">Logout</span>
+                  </button>
+                ) : null}
+              </>
             ) : (
               <NavLink to="/auth" className="border border-[#ad8451]/70 px-5 py-3 text-[11px] uppercase tracking-[0.32em] text-[#e5c38f] transition duration-300 hover:bg-[#ad8451] hover:text-[#15110d]">
                 Enter The House

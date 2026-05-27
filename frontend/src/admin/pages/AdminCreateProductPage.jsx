@@ -444,11 +444,25 @@ function ProductEditorForm({
           </Link>
 
           <div className="admin-soft-panel admin-product-editor">
-            <p className="text-xs uppercase tracking-[0.34em] text-[#d8ba88]">{isEditMode ? "Update Product" : "Create Product"}</p>
-            <h1 className="mt-3 font-display text-5xl text-[#18130f]">{isEditMode ? "Edit Perfume" : "New Perfume"}</h1>
-            <p className="mt-4 max-w-3xl text-sm leading-7 text-[#5d4a38]/78">
-              The new editor keeps old products compatible while adding richer product management: product type, multiple images, discount percentage, grouped notes, SKU, and clearer stock controls.
-            </p>
+            <div className="flex flex-wrap items-start justify-between gap-6">
+              <div>
+                <p className="text-xs uppercase tracking-[0.24em] text-slate-500">{isEditMode ? "Update product" : "Create product"}</p>
+                <h1 className="mt-3 font-display text-5xl text-slate-900">{isEditMode ? "Edit perfume" : "New perfume"}</h1>
+                <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-500">
+                  Manage pricing, notes, images, product type, and stock from one simplified editor.
+                </p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-[18px] border border-slate-200 bg-slate-50 px-5 py-4">
+                  <p className="text-[10px] uppercase tracking-[0.2em] text-slate-500">Mode</p>
+                  <p className="mt-2 font-display text-3xl text-slate-900">{isEditMode ? "Edit" : "Create"}</p>
+                </div>
+                <div className="rounded-[18px] border border-slate-200 bg-slate-50 px-5 py-4">
+                  <p className="text-[10px] uppercase tracking-[0.2em] text-slate-500">Type</p>
+                  <p className="mt-2 font-display text-3xl text-slate-900 capitalize">{form.productType}</p>
+                </div>
+              </div>
+            </div>
 
             <form onSubmit={handleSubmit} className="mt-8 grid gap-6">
               <div className="admin-row-card overflow-hidden">

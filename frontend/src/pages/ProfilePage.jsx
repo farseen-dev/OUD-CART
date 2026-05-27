@@ -1,38 +1,27 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { toast } from "react-hot-toast";
 import {
+  FiChevronLeft,
   FiClock,
   FiCreditCard,
   FiDownload,
   FiEdit3,
   FiHeart,
-  FiHome,
-  FiLogOut,
   FiMapPin,
   FiPackage,
   FiPlus,
   FiSave,
-  FiSettings,
   FiStar,
   FiTrash2,
-  FiTruck,
-  FiUser,
 } from "react-icons/fi";
 import { ProductCard } from "../components/common/ProductCard";
 import { RouteGuard } from "../components/common/RouteGuard";
 import { useAuth } from "../contexts/AuthContext";
 import { useStore } from "../contexts/StoreContext";
 import { api, extractErrorMessage } from "../services/api";
+import { downloadInvoiceDocument } from "../utils/invoiceDownload";
 import { formatPrice } from "../utils/format";
-
-const tabs = [
-  { id: "dashboard", label: "Overview", icon: FiHome },
-  { id: "orders", label: "Orders", icon: FiPackage },
-  { id: "wishlist", label: "Wishlist", icon: FiHeart },
-  { id: "addresses", label: "Addresses", icon: FiMapPin },
-  { id: "profile", label: "Profile", icon: FiSettings },
-];
 
 const emptyAddress = {
   name: "",
@@ -73,6 +62,27 @@ function formatDate(value) {
   } catch (_error) {
     return "Recently";
   }
+}
+
+function getNameBadge(name = "") {
+  const parts = String(name || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (!parts.length) {
+    return "NA";
+  }
+
+  const firstInitial = parts[0].charAt(0).toUpperCase();
+  if (parts.length === 1) {
+    return firstInitial;
+  }
+
+  const lastPart = parts.length > 1 ? parts[parts.length - 1] : parts[0];
+  const lastInitial = lastPart.charAt(lastPart.length - 1).toUpperCase();
+
+  return `${firstInitial}${lastInitial}`;
 }
 
 function AddressCard({ address, onEdit, onDelete, onSetDefault }) {
@@ -248,24 +258,41 @@ function OrderCard({ order, onDownloadInvoice, onCancelOrder, onReturnOrder, isB
   );
 }
 
+function SectionHeader({ eyebrow, title, action }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p className="text-xs uppercase tracking-[0.28em] text-[#c6a15b]">{eyebrow}</p>
+        <h3 className="mt-2 font-display text-3xl">{title}</h3>
+      </div>
+      {action ? <div className="flex flex-wrap items-center gap-3">{action}</div> : null}
+    </div>
+  );
+}
+
 export function ProfilePage() {
-  const { user, updateProfile, logout } = useAuth();
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const { orders, wishlist, cart, products, cancelMyOrder, returnMyOrder } = useStore();
   const [activeTab, setActiveTab] = useState("dashboard");
-  const [profileForm, setProfileForm] = useState({ name: "", phone: "" });
   const [addresses, setAddresses] = useState([]);
   const [isLoadingAddresses, setIsLoadingAddresses] = useState(true);
   const [isSavingAddress, setIsSavingAddress] = useState(false);
   const [activeOrderId, setActiveOrderId] = useState("");
   const [editingAddressId, setEditingAddressId] = useState("");
+  const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
   const [addressForm, setAddressForm] = useState(emptyAddress);
 
   useEffect(() => {
-    setProfileForm({
-      name: user?.name || "",
-      phone: user?.phone || "",
-    });
-  }, [user]);
+    window.history.pushState({ profileGuard: true }, "", window.location.href);
+
+    const handlePopState = () => {
+      navigate("/", { replace: true });
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [navigate]);
 
   useEffect(() => {
     async function loadAddresses() {
@@ -329,11 +356,21 @@ export function ProfilePage() {
     [orders],
   );
 
-  const recentOrders = useMemo(() => orders.slice(0, 3), [orders]);
+  const recentOrders = useMemo(() => orders, [orders]);
 
   const resetAddressForm = () => {
     setEditingAddressId("");
     setAddressForm(emptyAddress);
+  };
+
+  const closeAddressModal = () => {
+    setIsAddressModalOpen(false);
+    resetAddressForm();
+  };
+
+  const openNewAddressModal = () => {
+    resetAddressForm();
+    setIsAddressModalOpen(true);
   };
 
   const handleSaveAddress = async (event) => {
@@ -354,7 +391,7 @@ export function ProfilePage() {
         toast.success("Address saved");
       }
 
-      resetAddressForm();
+      closeAddressModal();
     } catch (error) {
       toast.error(extractErrorMessage(error, "Unable to save address"));
     } finally {
@@ -375,6 +412,7 @@ export function ProfilePage() {
       isDefault: Boolean(address.isDefault),
     });
     setActiveTab("addresses");
+    setIsAddressModalOpen(true);
   };
 
   const handleDeleteAddress = async (addressId) => {
@@ -406,197 +444,103 @@ export function ProfilePage() {
   };
 
   const handleDownloadInvoice = (order) => {
-    const invoiceWindow = window.open("", "_blank", "width=960,height=760");
-
-    if (!invoiceWindow) {
-      toast.error("Enable popups to download the invoice");
-      return;
-    }
-
-    const rows = (order.items || [])
-      .map(
-        (item) => `
-          <tr>
-            <td style="padding:12px;border-bottom:1px solid #e7dcc9;">${item.name || "-"}</td>
-            <td style="padding:12px;border-bottom:1px solid #e7dcc9;">${item.purchaseLabel || "-"}</td>
-            <td style="padding:12px;border-bottom:1px solid #e7dcc9;">${item.sizeLabel || "-"}</td>
-            <td style="padding:12px;border-bottom:1px solid #e7dcc9;text-align:center;">${item.quantity || 0}</td>
-            <td style="padding:12px;border-bottom:1px solid #e7dcc9;text-align:right;">${formatPrice(item.price || 0)}</td>
-          </tr>
-        `,
-      )
-      .join("");
-
-    const markup = `
-      <!doctype html>
-      <html>
-        <head>
-          <title>Invoice ${order._id}</title>
-          <style>
-            body { font-family: Georgia, serif; background: #f6f1e8; color: #22170f; padding: 40px; }
-            .card { background: #fffaf2; border: 1px solid #dbc6a3; padding: 32px; }
-            .top { display: flex; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
-            .muted { color: #6d5b4b; font-size: 12px; text-transform: uppercase; letter-spacing: 0.22em; }
-            h1 { margin: 8px 0 0; font-size: 40px; }
-            h2 { margin: 0 0 10px; font-size: 22px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-            th { text-align: left; padding: 12px; background: #efe2ca; font-size: 12px; text-transform: uppercase; letter-spacing: 0.18em; }
-            .totals { margin-top: 20px; margin-left: auto; max-width: 320px; }
-            .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e7dcc9; }
-          </style>
-        </head>
-        <body onload="window.print()">
-          <div class="card">
-            <div class="top">
-              <div>
-                <div class="muted">Noir Oudh</div>
-                <h1>Invoice</h1>
-                <p>Order ID: ${order._id}</p>
-                <p>Date: ${formatDate(order.createdAt)}</p>
-              </div>
-              <div>
-                <h2>Shipping</h2>
-                <p>${order.shippingAddress?.name || "-"}</p>
-                <p>${order.shippingAddress?.fullAddress || "-"}</p>
-                <p>${[order.shippingAddress?.city, order.shippingAddress?.state, order.shippingAddress?.zip].filter(Boolean).join(", ")}</p>
-                <p>${order.shippingAddress?.country || ""}</p>
-                <p>${order.shippingAddress?.phone || ""}</p>
-              </div>
-            </div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Product</th>
-                  <th>Collection</th>
-                  <th>Size</th>
-                  <th>Qty</th>
-                  <th style="text-align:right;">Price</th>
-                </tr>
-              </thead>
-              <tbody>${rows}</tbody>
-            </table>
-            <div class="totals">
-              <div class="row"><span>Subtotal</span><span>${formatPrice(order.subtotal || order.totalAmount || order.total || 0)}</span></div>
-              <div class="row"><span>Shipping</span><span>${formatPrice(order.shippingAmount || 0)}</span></div>
-              <div class="row"><span>Discounts</span><span>- ${formatPrice(order.discountAmount || 0)}</span></div>
-              <div class="row"><span>Taxes</span><span>${formatPrice(order.taxAmount || 0)}</span></div>
-              <div class="row" style="font-weight:700;"><span>Final amount</span><span>${formatPrice(order.totalAmount || order.total || 0)}</span></div>
-            </div>
-          </div>
-        </body>
-      </html>
-    `;
-
-    invoiceWindow.document.open();
-    invoiceWindow.document.write(markup);
-    invoiceWindow.document.close();
+    downloadInvoiceDocument(order, {
+      formatPrice,
+      formatDate,
+      includeCollection: true,
+    });
+    toast.success("Invoice downloaded");
   };
 
   return (
     <RouteGuard>
-      <section className="page-shell py-12">
+      <section className="page-shell pb-12 pt-32">
         <div className="mx-auto max-w-[1320px]">
-          <div className="border-b border-white/8 pb-8">
-            <p className="text-[11px] uppercase tracking-[0.32em] text-[#c79d63]">Account</p>
-            <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
-              <div>
-                <h1 className="font-display text-4xl text-[#fff7eb] sm:text-5xl">{user?.name || "Profile"}</h1>
-                <p className="mt-3 text-sm text-white/58">{user?.email}</p>
+          <div className="space-y-6">
+            {activeTab !== "dashboard" ? (
+              <div className="flex justify-start">
+                <button
+                  type="button"
+                  className="ghost-button px-4 py-2 text-[10px]"
+                  onClick={() => {
+                    setActiveTab("dashboard");
+                    closeAddressModal();
+                  }}
+                >
+                  <FiChevronLeft size={14} />
+                  <span>Back</span>
+                </button>
               </div>
-              <div className="grid gap-3 sm:grid-cols-3">
-                {[
-                  { label: "Orders", value: `${orders.length}`, icon: FiPackage },
-                  { label: "Wishlist", value: `${wishlistItems.length}`, icon: FiHeart },
-                  { label: "Spend", value: formatPrice(totalSpend), icon: FiCreditCard },
-                ].map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <div key={item.label} className="rounded-[18px] border border-white/8 bg-white/[0.03] px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#c6a15b]/20 bg-[#c6a15b]/10 text-[#f0d7a1]">
-                          <Icon size={15} />
-                        </span>
-                        <div>
-                          <p className="text-sm text-[#f0d7a1]">{item.value}</p>
-                          <p className="text-[10px] uppercase tracking-[0.22em] text-white/42">{item.label}</p>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-8 grid gap-8 xl:grid-cols-[260px_minmax(0,1fr)]">
-            <aside className="rounded-[24px] border border-white/8 bg-[linear-gradient(180deg,rgba(255,255,255,0.04),rgba(255,255,255,0.02))] p-5">
-              <div className="border-b border-white/8 pb-5">
-                <p className="text-[10px] uppercase tracking-[0.28em] text-[#c79d63]">Membership</p>
-                <div className="mt-4 flex items-center gap-3 rounded-[18px] border border-white/8 bg-black/20 p-4 text-sm text-white/65">
-                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#c6a15b]/20 bg-[#c6a15b]/10 text-[#f0d7a1]">
-                    <FiTruck size={17} />
-                  </span>
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.24em] text-[#c6a15b]">Active orders</p>
-                  <p className="mt-1">{activeOrders.length} deliveries in motion</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-5 grid gap-2">
-                {tabs.map((tab) => {
-                  const Icon = tab.icon;
-                  const active = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`flex w-full items-center gap-3 rounded-[16px] border px-4 py-3 text-left text-sm transition ${
-                        active
-                          ? "border-[#c6a15b]/35 bg-[#c6a15b]/10 text-[#f0d7a1]"
-                          : "border-white/8 bg-transparent text-white/68 hover:border-white/14 hover:text-white"
-                      }`}
-                    >
-                      <Icon size={15} />
-                      <span>{tab.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button type="button" onClick={logout} className="ghost-button mt-6 w-full justify-center">
-                <FiLogOut size={16} />
-                <span className="ml-2">Logout</span>
-              </button>
-            </aside>
-
-            <div className="space-y-6">
+            ) : null}
             {activeTab === "dashboard" ? (
               <>
                 <div className="rounded-[24px] border border-white/8 bg-white/[0.03] p-6">
                   <div className="flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                      <p className="text-xs uppercase tracking-[0.28em] text-[#c6a15b]">Overview</p>
-                      <h3 className="mt-2 font-display text-3xl">A minimal account summary.</h3>
-                    </div>
-                    <span className="inline-flex items-center gap-2 rounded-full border border-white/8 bg-black/20 px-4 py-2 text-xs uppercase tracking-[0.24em] text-white/60">
-                      <FiClock size={14} />
-                      Member since {user?.createdAt ? new Date(user.createdAt).getFullYear() : "2024"}
-                    </span>
-                  </div>
-                  <div className="mt-6 grid gap-3 md:grid-cols-4">
-                    {[
-                      { label: "Current cart", value: `${cart.length} items` },
-                      { label: "Order history", value: `${orders.length}` },
-                      { label: "Track orders", value: `${activeOrders.length}` },
-                      { label: "Saved addresses", value: `${addresses.length}` },
-                    ].map((item) => (
-                      <div key={item.label} className="rounded-[18px] border border-white/8 bg-black/15 p-4">
-                        <p className="text-xs uppercase tracking-[0.24em] text-white/45">{item.label}</p>
-                        <p className="mt-2 font-display text-2xl text-[#f0d7a1]">{item.value}</p>
+                    <div className="flex items-center gap-4">
+                      <div className="inline-flex h-16 w-16 items-center justify-center rounded-[22px] border border-[#c6a15b]/20 bg-[radial-gradient(circle_at_top,rgba(198,161,91,0.2),rgba(255,255,255,0.03)_65%)] font-display text-3xl text-[#f0d7a1] shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
+                        {getNameBadge(user?.name)}
                       </div>
-                    ))}
+                      <div>
+                      <p className="text-xs uppercase tracking-[0.28em] text-[#c6a15b]">Overview</p>
+                      <div className="mt-2 flex items-center gap-3">
+                        <h3 className="font-display text-3xl">{user?.name || "Account dashboard"}</h3>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("profile")}
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#c6a15b]/20 bg-[#c6a15b]/10 text-[#f0d7a1] transition hover:border-[#c6a15b]/35 hover:bg-[#c6a15b]/16"
+                          aria-label="Edit profile"
+                        >
+                          <FiEdit3 size={16} />
+                        </button>
+                      </div>
+                      <p className="mt-3 text-sm text-white/55">{user?.email}</p>
+                    </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="inline-flex items-center gap-2 rounded-full border border-white/8 bg-black/20 px-4 py-2 text-xs uppercase tracking-[0.24em] text-white/60">
+                        <FiClock size={14} />
+                        Member since {user?.createdAt ? new Date(user.createdAt).getFullYear() : "2024"}
+                      </span>
+                      <span className="inline-flex rounded-full border border-[#c6a15b]/20 bg-[#c6a15b]/10 px-4 py-2 text-xs uppercase tracking-[0.24em] text-[#f0d7a1]">
+                        {activeOrders.length} active deliveries
+                      </span>
+                    </div>
+                  </div>
+                  <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-2">
+                    {[
+                      { label: "Wishlist", value: `${wishlistItems.length}`, tab: "wishlist", icon: FiHeart },
+                      { label: "Addresses", value: `${addresses.length}`, tab: "addresses", icon: FiMapPin },
+                    ].map((item) => {
+                      const Icon = item.icon;
+                      const cardClassName = "rounded-[22px] border border-white/8 bg-[linear-gradient(180deg,rgba(0,0,0,0.18),rgba(255,255,255,0.02))] p-5 text-left transition duration-300 hover:-translate-y-1 hover:border-[#c6a15b]/30 hover:shadow-[0_18px_40px_rgba(0,0,0,0.22)]";
+
+                      if (item.href) {
+                        return (
+                          <Link key={item.label} to={item.href} className={cardClassName}>
+                            <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-[#c6a15b]/20 bg-[#c6a15b]/10 text-[#f0d7a1]">
+                              <Icon size={18} />
+                            </span>
+                            <p className="mt-5 text-xs uppercase tracking-[0.24em] text-white/45">{item.label}</p>
+                            <p className="mt-2 font-display text-3xl text-[#f0d7a1]">{item.value}</p>
+                          </Link>
+                        );
+                      }
+
+                      return (
+                        <button
+                          key={item.label}
+                          type="button"
+                          onClick={() => setActiveTab(item.tab)}
+                          className={cardClassName}
+                        >
+                          <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-[#c6a15b]/20 bg-[#c6a15b]/10 text-[#f0d7a1]">
+                            <Icon size={18} />
+                          </span>
+                          <p className="mt-5 text-xs uppercase tracking-[0.24em] text-white/45">{item.label}</p>
+                          <p className="mt-2 font-display text-3xl text-[#f0d7a1]">{item.value}</p>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -608,21 +552,36 @@ export function ProfilePage() {
                         <h3 className="mt-2 font-display text-3xl">Recent orders</h3>
                       </div>
                       <button type="button" className="ghost-button px-4 py-2 text-[10px]" onClick={() => setActiveTab("orders")}>
-                        <FiPackage size={14} />
                         <span>View all</span>
                       </button>
                     </div>
                     <div className="mt-6 space-y-4">
-                      {recentOrders.map((order) => (
+                      {recentOrders.slice(0, 3).map((order) => (
                         <div key={order._id} className="rounded-[18px] border border-white/8 bg-black/15 p-4">
-                          <div className="flex flex-wrap items-center justify-between gap-4">
-                            <div>
-                              <p className="text-xs uppercase tracking-[0.24em] text-[#c6a15b]">{order._id}</p>
-                              <p className="mt-2 text-sm text-white/60">{order.orderStatus || order.status}</p>
-                              {order.trackingNumber ? <p className="mt-1 text-xs text-[#c6a15b]">{order.trackingNumber}</p> : null}
+                          <div className="flex items-center justify-between gap-4">
+                            <div className="flex min-w-0 items-center gap-4">
+                              {order.items?.[0]?.image ? (
+                                <img
+                                  src={order.items[0].image}
+                                  alt={order.items[0].name || "Order item"}
+                                  className="h-20 w-20 rounded-[18px] object-cover"
+                                />
+                              ) : null}
+                              <div className="min-w-0">
+                                <p className="truncate text-xs uppercase tracking-[0.24em] text-[#c6a15b]">
+                                  {order.items?.[0]?.name
+                                    ? `${order.items[0].name}${order.items.length > 1 ? ` +${order.items.length - 1} more` : ""}`
+                                    : `Order ${order._id}`}
+                                </p>
+                                <p className="mt-2 text-sm text-white/60">{formatStatusLabel(order.orderStatus || order.status)}</p>
+                                {order.trackingNumber ? <p className="mt-1 truncate text-xs text-[#c6a15b]">{order.trackingNumber}</p> : null}
+                              </div>
                             </div>
-                            <button type="button" className="ghost-button px-4 py-2 text-[10px]" onClick={() => handleDownloadInvoice(order)}>
-                              <FiDownload size={14} />
+                            <button
+                              type="button"
+                              className="ghost-button shrink-0 px-4 py-2 text-[10px]"
+                              onClick={() => handleDownloadInvoice(order)}
+                            >
                               <span>Invoice</span>
                             </button>
                           </div>
@@ -635,28 +594,29 @@ export function ProfilePage() {
                   <div className="rounded-[24px] border border-white/8 bg-white/[0.03] p-6">
                     <div className="flex items-center justify-between gap-4">
                       <div>
-                        <p className="text-xs uppercase tracking-[0.28em] text-[#c6a15b]">Wishlist</p>
-                        <h3 className="mt-2 font-display text-3xl">Saved perfumes</h3>
+                        <p className="text-xs uppercase tracking-[0.28em] text-[#c6a15b]">Cart</p>
+                        <h3 className="mt-2 font-display text-3xl">Current cart</h3>
                       </div>
-                      <button type="button" className="ghost-button px-4 py-2 text-[10px]" onClick={() => setActiveTab("wishlist")}>
-                        <FiHeart size={14} />
-                        <span>Open wishlist</span>
-                      </button>
+                      <Link to="/cart" className="ghost-button px-4 py-2 text-[10px]">
+                        <span>Open cart</span>
+                      </Link>
                     </div>
                     <div className="mt-6 space-y-4">
-                      {wishlistItems.slice(0, 3).map((product) => (
-                        <div key={product._id} className="rounded-[18px] border border-white/8 bg-black/15 p-4">
+                      {cart.slice(0, 3).map((item, index) => (
+                        <div key={`${item.productId}-${item.sizeLabel}-${item.purchaseType}-${index}`} className="rounded-[18px] border border-white/8 bg-black/15 p-4">
                           <div className="flex items-center gap-4">
-                            <img src={product.image} alt={product.name} className="h-20 w-20 rounded-[18px] object-cover" />
+                            <img src={item.image} alt={item.name} className="h-20 w-20 rounded-[18px] object-cover" />
                             <div className="min-w-0 flex-1">
-                              <p className="truncate font-display text-2xl text-[#fff7eb]">{product.name}</p>
-                              <p className="mt-1 text-xs uppercase tracking-[0.22em] text-white/45">{product.category}</p>
-                              <p className="mt-3 text-sm text-[#f0d7a1]">{formatPrice(product.discountPrice || product.price)}</p>
+                              <p className="truncate font-display text-2xl text-[#fff7eb]">{item.name}</p>
+                              <p className="mt-1 text-xs uppercase tracking-[0.22em] text-white/45">
+                                {[item.purchaseLabel, item.sizeLabel, `Qty ${item.quantity}`].filter(Boolean).join(" - ")}
+                              </p>
+                              <p className="mt-3 text-sm text-[#f0d7a1]">{formatPrice(item.price)}</p>
                             </div>
                           </div>
                         </div>
                       ))}
-                      {!wishlistItems.length ? <p className="text-sm text-white/55">No saved perfumes yet. Add a few from the shop to build your shortlist.</p> : null}
+                      {!cart.length ? <p className="text-sm text-white/55">Your cart is empty. Add a perfume to review it here before checkout.</p> : null}
                     </div>
                   </div>
                 </div>
@@ -665,12 +625,7 @@ export function ProfilePage() {
 
             {activeTab === "orders" ? (
               <div className="rounded-[24px] border border-white/8 bg-white/[0.03] p-6">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.28em] text-[#c6a15b]">Order history</p>
-                    <h3 className="mt-2 font-display text-3xl">Track orders and invoices.</h3>
-                  </div>
-                </div>
+                <SectionHeader eyebrow="Order history" title="Track orders and invoices." />
                 <div className="mt-6 space-y-4">
                   {orders.map((order) => (
                     <OrderCard
@@ -697,20 +652,11 @@ export function ProfilePage() {
 
             {activeTab === "wishlist" ? (
               <div className="rounded-[24px] border border-white/8 bg-white/[0.03] p-6">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.28em] text-[#c6a15b]">Wishlist</p>
-                    <h3 className="mt-2 font-display text-3xl">Saved perfumes for later.</h3>
-                  </div>
-                  <Link to="/wishlist" className="ghost-button px-4 py-2 text-[10px]">
-                    <FiHeart size={14} />
-                    <span>Open full page</span>
-                  </Link>
-                </div>
+                <SectionHeader eyebrow="Wishlist" title="Saved perfumes for later." />
                 {wishlistItems.length ? (
-                  <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                     {wishlistItems.map((product) => (
-                      <ProductCard key={product._id} product={product} />
+                      <ProductCard key={product._id} product={product} size="compact" />
                     ))}
                   </div>
                 ) : (
@@ -727,93 +673,18 @@ export function ProfilePage() {
 
             {activeTab === "addresses" ? (
               <div className="rounded-[24px] border border-white/8 bg-white/[0.03] p-6">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.28em] text-[#c6a15b]">Saved addresses</p>
-                    <h3 className="mt-2 font-display text-3xl">Manage delivery destinations.</h3>
-                  </div>
-                  <button type="button" className="ghost-button px-4 py-2 text-[10px]" onClick={resetAddressForm}>
-                    <FiPlus size={14} />
-                    <span>New address</span>
-                  </button>
-                </div>
-
-                <form className="mt-6 grid gap-4" onSubmit={handleSaveAddress}>
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <input
-                      className="field-input"
-                      value={addressForm.name}
-                      onChange={(event) => setAddressForm((current) => ({ ...current, name: event.target.value }))}
-                      placeholder="Full name"
-                      required
-                    />
-                    <input
-                      className="field-input"
-                      value={addressForm.phone}
-                      onChange={(event) => setAddressForm((current) => ({ ...current, phone: event.target.value }))}
-                      placeholder="Phone number"
-                      required
-                    />
-                  </div>
-                  <input
-                    className="field-input"
-                    value={addressForm.fullAddress}
-                    onChange={(event) => setAddressForm((current) => ({ ...current, fullAddress: event.target.value }))}
-                    placeholder="Street address"
-                    required
-                  />
-                  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                    <input
-                      className="field-input"
-                      value={addressForm.city}
-                      onChange={(event) => setAddressForm((current) => ({ ...current, city: event.target.value }))}
-                      placeholder="City"
-                      required
-                    />
-                    <input
-                      className="field-input"
-                      value={addressForm.state}
-                      onChange={(event) => setAddressForm((current) => ({ ...current, state: event.target.value }))}
-                      placeholder="State"
-                      required
-                    />
-                    <input
-                      className="field-input"
-                      value={addressForm.zip}
-                      onChange={(event) => setAddressForm((current) => ({ ...current, zip: event.target.value }))}
-                      placeholder="ZIP code"
-                      required
-                    />
-                    <input
-                      className="field-input"
-                      value={addressForm.country}
-                      onChange={(event) => setAddressForm((current) => ({ ...current, country: event.target.value }))}
-                      placeholder="Country"
-                      required
-                    />
-                  </div>
-                  <label className="inline-flex items-center gap-3 text-sm text-white/65">
-                    <input
-                      type="checkbox"
-                      checked={addressForm.isDefault}
-                      onChange={(event) => setAddressForm((current) => ({ ...current, isDefault: event.target.checked }))}
-                    />
-                    <span>Make this the default address</span>
-                  </label>
-                  <div className="flex flex-wrap gap-3">
-                    <button type="submit" className="gold-button" disabled={isSavingAddress}>
-                      <FiSave size={15} />
-                      <span className="ml-2">{editingAddressId ? "Update address" : "Save address"}</span>
+                <SectionHeader
+                  eyebrow="Saved addresses"
+                  title="Manage delivery destinations."
+                  action={
+                    <button type="button" className="ghost-button px-4 py-2 text-[10px]" onClick={openNewAddressModal}>
+                      <FiPlus size={14} />
+                      <span>New address</span>
                     </button>
-                    {editingAddressId ? (
-                      <button type="button" className="ghost-button" onClick={resetAddressForm}>
-                        Cancel edit
-                      </button>
-                    ) : null}
-                  </div>
-                </form>
+                  }
+                />
 
-                <div className="mt-8 space-y-4">
+                <div className="mt-6 space-y-4">
                   {isLoadingAddresses ? <p className="text-sm text-white/55">Loading saved addresses...</p> : null}
                   {!isLoadingAddresses && !addresses.length ? (
                     <div className="rounded-[24px] border border-white/10 bg-black/20 p-8 text-center">
@@ -836,42 +707,27 @@ export function ProfilePage() {
 
             {activeTab === "profile" ? (
               <div className="rounded-[24px] border border-white/8 bg-white/[0.03] p-6">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.28em] text-[#c6a15b]">Profile management</p>
-                  <h3 className="mt-2 font-display text-3xl">Update your account details.</h3>
-                </div>
-                <form
-                  className="mt-6 grid gap-4"
-                  onSubmit={async (event) => {
-                    event.preventDefault();
-                    try {
-                      await updateProfile(profileForm);
-                      toast.success("Profile updated");
-                    } catch (error) {
-                      toast.error(error.message);
-                    }
-                  }}
-                >
+                <SectionHeader eyebrow="Profile details" title="Your account information." />
+                <div className="mt-6 grid gap-4">
                   <div className="grid gap-4 md:grid-cols-2">
-                    <input
-                      className="field-input"
-                      value={profileForm.name}
-                      onChange={(event) => setProfileForm((current) => ({ ...current, name: event.target.value }))}
-                      placeholder="Full name"
-                    />
-                    <input
-                      className="field-input"
-                      value={profileForm.phone}
-                      onChange={(event) => setProfileForm((current) => ({ ...current, phone: event.target.value }))}
-                      placeholder="Phone number"
-                    />
+                    <div className="rounded-[18px] border border-white/8 bg-black/15 p-4">
+                      <p className="text-xs uppercase tracking-[0.24em] text-white/45">Full name</p>
+                      <p className="mt-2 font-display text-2xl text-[#fff7eb]">{user?.name || "Not provided"}</p>
+                    </div>
+                    <div className="rounded-[18px] border border-white/8 bg-black/15 p-4">
+                      <p className="text-xs uppercase tracking-[0.24em] text-white/45">Phone number</p>
+                      <p className="mt-2 font-display text-2xl text-[#fff7eb]">{user?.phone || "Not provided"}</p>
+                    </div>
                   </div>
-                  <input className="field-input" value={user?.email || ""} disabled />
+                  <div className="rounded-[18px] border border-white/8 bg-black/15 p-4">
+                    <p className="text-xs uppercase tracking-[0.24em] text-white/45">Email address</p>
+                    <p className="mt-2 font-display text-2xl text-[#fff7eb] break-all">{user?.email || "Not provided"}</p>
+                  </div>
                   <div className="grid gap-4 md:grid-cols-3">
                     {[
                       { label: "Order history", value: `${orders.length} orders` },
                       { label: "Saved addresses", value: `${addresses.length} saved` },
-                      { label: "Wishlist", value: `${wishlistItems.length} items` },
+                      { label: "Cart", value: `${cart.length} items` },
                     ].map((item) => (
                       <div key={item.label} className="rounded-[18px] border border-white/8 bg-black/15 p-4">
                         <p className="text-xs uppercase tracking-[0.24em] text-white/45">{item.label}</p>
@@ -879,21 +735,104 @@ export function ProfilePage() {
                       </div>
                     ))}
                   </div>
-                  <div className="flex flex-wrap gap-3">
-                    <button type="submit" className="gold-button">
-                      <FiUser size={15} />
-                      <span className="ml-2">Save profile</span>
-                    </button>
-                    <button type="button" className="ghost-button" onClick={logout}>
-                      Logout
-                    </button>
-                  </div>
-                </form>
+                </div>
               </div>
             ) : null}
           </div>
         </div>
-        </div>
+        {isAddressModalOpen ? (
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 px-4 py-6">
+            <button type="button" className="absolute inset-0" aria-label="Close address form" onClick={closeAddressModal} />
+            <div className="relative w-full max-w-4xl rounded-[30px] border border-white/10 bg-[#0c0c0d] p-6 shadow-[0_30px_120px_rgba(0,0,0,0.45)]">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.28em] text-[#c6a15b]">
+                    {editingAddressId ? "Edit address" : "New address"}
+                  </p>
+                  <h3 className="mt-2 font-display text-3xl text-[#fff7eb]">
+                    {editingAddressId ? "Update delivery details." : "Add a delivery destination."}
+                  </h3>
+                </div>
+                <button type="button" className="ghost-button px-4 py-2 text-[10px]" onClick={closeAddressModal}>
+                  <span>Close</span>
+                </button>
+              </div>
+
+              <form className="mt-6 grid gap-4" onSubmit={handleSaveAddress}>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <input
+                    className="field-input"
+                    value={addressForm.name}
+                    onChange={(event) => setAddressForm((current) => ({ ...current, name: event.target.value }))}
+                    placeholder="Full name"
+                    required
+                  />
+                  <input
+                    className="field-input"
+                    value={addressForm.phone}
+                    onChange={(event) => setAddressForm((current) => ({ ...current, phone: event.target.value }))}
+                    placeholder="Phone number"
+                    required
+                  />
+                </div>
+                <input
+                  className="field-input"
+                  value={addressForm.fullAddress}
+                  onChange={(event) => setAddressForm((current) => ({ ...current, fullAddress: event.target.value }))}
+                  placeholder="Street address"
+                  required
+                />
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                  <input
+                    className="field-input"
+                    value={addressForm.city}
+                    onChange={(event) => setAddressForm((current) => ({ ...current, city: event.target.value }))}
+                    placeholder="City"
+                    required
+                  />
+                  <input
+                    className="field-input"
+                    value={addressForm.state}
+                    onChange={(event) => setAddressForm((current) => ({ ...current, state: event.target.value }))}
+                    placeholder="State"
+                    required
+                  />
+                  <input
+                    className="field-input"
+                    value={addressForm.zip}
+                    onChange={(event) => setAddressForm((current) => ({ ...current, zip: event.target.value }))}
+                    placeholder="ZIP code"
+                    required
+                  />
+                  <input
+                    className="field-input"
+                    value={addressForm.country}
+                    onChange={(event) => setAddressForm((current) => ({ ...current, country: event.target.value }))}
+                    placeholder="Country"
+                    required
+                  />
+                </div>
+                <label className="inline-flex items-center gap-3 text-sm text-white/65">
+                  <input
+                    type="checkbox"
+                    checked={addressForm.isDefault}
+                    onChange={(event) => setAddressForm((current) => ({ ...current, isDefault: event.target.checked }))}
+                  />
+                  <span>Make this the default address</span>
+                </label>
+                <div className="flex flex-wrap gap-3">
+                  <button type="submit" className="gold-button" disabled={isSavingAddress}>
+                    <FiSave size={15} />
+                    <span className="ml-2">{editingAddressId ? "Update address" : "Save address"}</span>
+                  </button>
+                  <button type="button" className="ghost-button" onClick={closeAddressModal}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        ) : null}
       </section>
     </RouteGuard>
   );
