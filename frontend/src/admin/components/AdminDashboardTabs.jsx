@@ -219,68 +219,135 @@ export function ImagesTab({
   setInspiredCollectionImage,
   saveCollectionImages,
 }) {
+  const collectionItems = [
+    {
+      key: "original",
+      label: "Original Collection",
+      note: "Homepage card for signature blends.",
+      value: originalCollectionImage,
+      setValue: setOriginalCollectionImage,
+      ratioClassName: "aspect-[5/6]",
+      dimension: CATEGORY_IMAGE_DIMENSIONS,
+    },
+    {
+      key: "inspired",
+      label: "Inspired Collection",
+      note: "Homepage card for alternate edits.",
+      value: inspiredCollectionImage,
+      setValue: setInspiredCollectionImage,
+      ratioClassName: "aspect-[5/6]",
+      dimension: CATEGORY_IMAGE_DIMENSIONS,
+    },
+  ];
+
   return (
     <div className="grid gap-6">
       <div className="admin-soft-panel">
-        <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Homepage Hero</p>
-        <h3 className="mt-3 font-display text-4xl text-[#18130f]">Hero Slider Images</h3>
-        <p className="mt-3 text-sm leading-7 text-[#3b3228]/70">
-          Add up to 4 hero slides. The homepage slider rotates automatically and users can also switch slides manually.
-        </p>
-        <p className="mt-2 text-xs uppercase tracking-[0.24em] text-[#8a6528]/78">
-          Recommended upload size: {HERO_IMAGE_DIMENSIONS}
-        </p>
-        <div className="mt-6 space-y-4">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Media Atelier</p>
+            <h3 className="mt-3 font-display text-4xl text-[#18130f]">Calmer visual management</h3>
+            <p className="mt-4 max-w-3xl text-sm leading-7 text-[#3b3228]/72">
+              Update hero slides and homepage artwork from a cleaner layout with more space between controls and previews.
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3 lg:min-w-[420px]">
+            <div className="admin-media-mini-card">
+              <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/78">Hero Slides</p>
+              <p className="mt-3 font-display text-3xl text-[#18130f]">{heroSlides.length}</p>
+            </div>
+            <div className="admin-media-mini-card">
+              <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/78">Legacy Panel</p>
+              <p className="mt-3 text-sm font-medium text-[#3b3228]">{legacySectionImage ? "Ready" : "Missing"}</p>
+            </div>
+            <div className="admin-media-mini-card">
+              <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/78">Collections</p>
+              <p className="mt-3 text-sm font-medium text-[#3b3228]">
+                {[originalCollectionImage, inspiredCollectionImage].filter(Boolean).length}/2 linked
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="admin-media-panel">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Homepage Hero</p>
+            <h3 className="mt-2 font-display text-3xl text-[#18130f]">Hero slider scenes</h3>
+            <p className="mt-3 max-w-2xl text-sm leading-7 text-[#3b3228]/70">
+              Add up to 4 slides. Each one supports copy plus a dedicated visual for the storefront landing sequence.
+            </p>
+          </div>
+          <p className="rounded-full border border-[#d8c09b]/40 bg-[#fbf4e9] px-4 py-2 text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/84">
+            Recommended: {HERO_IMAGE_DIMENSIONS}
+          </p>
+        </div>
+
+        <div className="mt-7 grid gap-6">
           {heroSlides.map((slide, index) => (
-            <div key={`hero-slide-${index}`} className="admin-row-card grid gap-4 md:grid-cols-[1.2fr_1fr]">
-              <div className="space-y-3">
-                <input
-                  className="field-input"
-                  placeholder="Eyebrow"
-                  value={slide.eyebrow}
-                  onChange={(event) =>
-                    setHeroSlides((current) =>
-                      current.map((item, itemIndex) => (itemIndex === index ? { ...item, eyebrow: event.target.value } : item)),
-                    )
+            <div key={`hero-slide-${index}`} className="admin-media-card">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/78">Slide {index + 1}</p>
+                  <p className="mt-1 text-sm text-[#5d4a38]/72">Headline, support line, and art direction.</p>
+                </div>
+                <button
+                  type="button"
+                  className="admin-inline-button border-[#221912]/10 bg-white/42 text-[#43362a] hover:border-[#c6a15b]/40 hover:bg-white/78 hover:text-[#18130f]"
+                  onClick={() =>
+                    setHeroSlides((current) => (current.length > 1 ? current.filter((_, itemIndex) => itemIndex !== index) : current))
                   }
-                />
-                <input
-                  className="field-input"
-                  placeholder="Title"
-                  value={slide.title}
-                  onChange={(event) =>
-                    setHeroSlides((current) =>
-                      current.map((item, itemIndex) => (itemIndex === index ? { ...item, title: event.target.value } : item)),
-                    )
-                  }
-                />
-                <textarea
-                  rows="3"
-                  className="field-input"
-                  placeholder="Subtitle"
-                  value={slide.subtitle}
-                  onChange={(event) =>
-                    setHeroSlides((current) =>
-                      current.map((item, itemIndex) => (itemIndex === index ? { ...item, subtitle: event.target.value } : item)),
-                    )
-                  }
-                />
+                >
+                  Remove
+                </button>
               </div>
-              <div className="space-y-3">
-                <input
-                  className="field-input"
-                  placeholder={`Image URL (${HERO_IMAGE_DIMENSIONS})`}
-                  value={slide.image}
-                  onChange={(event) =>
-                    setHeroSlides((current) =>
-                      current.map((item, itemIndex) => (itemIndex === index ? { ...item, image: event.target.value } : item)),
-                    )
-                  }
-                />
-                <div className="flex flex-wrap gap-3">
-                  <label className="admin-action-chip cursor-pointer">
+              <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_260px]">
+                <div className="space-y-3">
+                  <input
+                    className="field-input admin-media-input"
+                    placeholder="Eyebrow"
+                    value={slide.eyebrow}
+                    onChange={(event) =>
+                      setHeroSlides((current) =>
+                        current.map((item, itemIndex) => (itemIndex === index ? { ...item, eyebrow: event.target.value } : item)),
+                      )
+                    }
+                  />
+                  <input
+                    className="field-input admin-media-input"
+                    placeholder="Title"
+                    value={slide.title}
+                    onChange={(event) =>
+                      setHeroSlides((current) =>
+                        current.map((item, itemIndex) => (itemIndex === index ? { ...item, title: event.target.value } : item)),
+                      )
+                    }
+                  />
+                  <textarea
+                    rows="3"
+                    className="field-input admin-media-input"
+                    placeholder="Subtitle"
+                    value={slide.subtitle}
+                    onChange={(event) =>
+                      setHeroSlides((current) =>
+                        current.map((item, itemIndex) => (itemIndex === index ? { ...item, subtitle: event.target.value } : item)),
+                      )
+                    }
+                  />
+                  <input
+                    className="field-input admin-media-input"
+                    placeholder={`Image URL (${HERO_IMAGE_DIMENSIONS})`}
+                    value={slide.image}
+                    onChange={(event) =>
+                      setHeroSlides((current) =>
+                        current.map((item, itemIndex) => (itemIndex === index ? { ...item, image: event.target.value } : item)),
+                      )
+                    }
+                  />
+                  <label className="admin-action-chip admin-media-upload cursor-pointer">
                     <FiImage size={14} />
-                    <span className="ml-2">Upload {HERO_IMAGE_DIMENSIONS}</span>
+                    <span className="ml-2">Upload hero image</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -300,26 +367,21 @@ export function ImagesTab({
                       }}
                     />
                   </label>
-                  <button
-                    type="button"
-                    className="admin-action-chip"
-                    onClick={() =>
-                      setHeroSlides((current) => (current.length > 1 ? current.filter((_, itemIndex) => itemIndex !== index) : current))
-                    }
-                  >
-                    Remove
-                  </button>
                 </div>
-                {slide.image ? (
-                  <div className="overflow-hidden rounded-[18px] border border-[#d3b98d]/18 bg-[#f7f0e4]">
-                    <img src={slide.image} alt={slide.title || `Hero slide ${index + 1}`} className="aspect-video w-full object-cover" />
-                  </div>
-                ) : null}
+                <div className="admin-media-preview">
+                  {slide.image ? (
+                    <img src={slide.image} alt={slide.title || `Hero slide ${index + 1}`} className="aspect-[4/5] w-full object-cover" />
+                  ) : (
+                    <div className="flex aspect-[4/5] items-center justify-center px-6 text-center text-xs uppercase tracking-[0.22em] text-[#8a6528]/64">
+                      Preview appears here
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           ))}
         </div>
-        <div className="mt-5 flex flex-wrap gap-3">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#d8c09b]/24 pt-5">
           <button
             type="button"
             className="admin-secondary-button"
@@ -339,115 +401,122 @@ export function ImagesTab({
         </div>
       </div>
 
-      <div className="admin-soft-panel">
-        <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Newsletter / Legacy Section</p>
-        <h3 className="mt-3 font-display text-4xl text-[#18130f]">Secondary Homepage Image</h3>
-        <p className="mt-3 text-sm leading-7 text-[#3b3228]/70">
-          This image appears alongside the legacy storytelling section on the storefront homepage.
-        </p>
-        <p className="mt-2 text-xs uppercase tracking-[0.24em] text-[#8a6528]/78">
-          Recommended upload size: {NEWSLETTER_IMAGE_DIMENSIONS}
-        </p>
-        <div className="mt-5 grid gap-4 md:grid-cols-[1fr_auto]">
-          <input
-            className="field-input"
-            placeholder={`Image URL (${NEWSLETTER_IMAGE_DIMENSIONS})`}
-            value={legacySectionImage}
-            onChange={(event) => setLegacySectionImage(event.target.value)}
-          />
-          <label className="admin-action-chip cursor-pointer justify-center">
-            <FiImage size={14} />
-            <span className="ml-2">Upload Image</span>
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={async (event) => {
-                const file = event.target.files?.[0];
-                if (!file) return;
-                try {
-                  const uploaded = await uploadAdminImage(file);
-                  setLegacySectionImage(uploaded.path);
-                  toast.success("Background image uploaded");
-                } catch (error) {
-                  toast.error(error.message || "Unable to upload background image");
-                }
-              }}
-            />
-          </label>
-        </div>
-
-        {legacySectionImage ? (
-          <div className="mt-4 max-w-xl overflow-hidden rounded-[20px] border border-[#d3b98d]/18 bg-[#f7f0e4]">
-            <img src={legacySectionImage} alt="Legacy section preview" className="aspect-[16/9] w-full object-cover" />
-          </div>
-        ) : null}
-
-        <button type="button" className="admin-primary-button mt-5" onClick={saveLegacySectionImage}>
-          Save Legacy Section Image
-        </button>
-      </div>
-
-      <div className="admin-soft-panel">
-        <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Collection Cards</p>
-        <h3 className="mt-3 font-display text-4xl text-[#18130f]">Original & Inspired Images</h3>
-        <p className="mt-3 text-sm leading-7 text-[#3b3228]/70">
-          These images appear on the two collection cards on the homepage and can be changed independently by the admin.
-        </p>
-        <div className="mt-6 grid gap-6 xl:grid-cols-2">
-          {[
-            {
-              key: "original",
-              label: "Original Collection Image",
-              value: originalCollectionImage,
-              setValue: setOriginalCollectionImage,
-            },
-            {
-              key: "inspired",
-              label: "Inspired Collection Image",
-              value: inspiredCollectionImage,
-              setValue: setInspiredCollectionImage,
-            },
-          ].map((item) => (
-            <div key={item.key} className="admin-row-card space-y-4">
-              <input
-                className="field-input"
-                placeholder={`${item.label} URL (${CATEGORY_IMAGE_DIMENSIONS})`}
-                value={item.value}
-                onChange={(event) => item.setValue(event.target.value)}
-              />
-              <label className="admin-action-chip cursor-pointer justify-center">
-                <FiImage size={14} />
-                <span className="ml-2">Upload Image</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={async (event) => {
-                    const file = event.target.files?.[0];
-                    if (!file) return;
-                    try {
-                      const uploaded = await uploadAdminImage(file);
-                      item.setValue(uploaded.path);
-                      toast.success(`${item.label} uploaded`);
-                    } catch (error) {
-                      toast.error(error.message || `Unable to upload ${item.label.toLowerCase()}`);
-                    }
-                  }}
-                />
-              </label>
-              {item.value ? (
-                <div className="overflow-hidden rounded-[18px] border border-[#d3b98d]/18 bg-[#f7f0e4]">
-                  <img src={item.value} alt={item.label} className="aspect-[5/6] w-full object-cover" />
-                </div>
-              ) : null}
+      <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
+        <div className="admin-media-panel">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Newsletter / Legacy</p>
+              <h3 className="mt-2 font-display text-3xl text-[#18130f]">Storytelling visual</h3>
+              <p className="mt-3 text-sm leading-7 text-[#3b3228]/70">
+                Used beside the legacy section on the homepage.
+              </p>
             </div>
-          ))}
+            <p className="rounded-full border border-[#d8c09b]/40 bg-[#fbf4e9] px-4 py-2 text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/84">
+              {NEWSLETTER_IMAGE_DIMENSIONS}
+            </p>
+          </div>
+          <div className="mt-6 space-y-4">
+            <input
+              className="field-input admin-media-input"
+              placeholder={`Image URL (${NEWSLETTER_IMAGE_DIMENSIONS})`}
+              value={legacySectionImage}
+              onChange={(event) => setLegacySectionImage(event.target.value)}
+            />
+            <label className="admin-action-chip admin-media-upload cursor-pointer justify-center">
+              <FiImage size={14} />
+              <span className="ml-2">Upload image</span>
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  try {
+                    const uploaded = await uploadAdminImage(file);
+                    setLegacySectionImage(uploaded.path);
+                    toast.success("Background image uploaded");
+                  } catch (error) {
+                    toast.error(error.message || "Unable to upload background image");
+                  }
+                }}
+              />
+            </label>
+            <div className="admin-media-preview">
+              {legacySectionImage ? (
+                <img src={legacySectionImage} alt="Legacy section preview" className="aspect-[16/10] w-full object-cover" />
+              ) : (
+                <div className="flex aspect-[16/10] items-center justify-center px-6 text-center text-xs uppercase tracking-[0.22em] text-[#8a6528]/64">
+                  Add a legacy section image
+                </div>
+              )}
+            </div>
+          </div>
+          <button type="button" className="admin-primary-button mt-6" onClick={saveLegacySectionImage}>
+            Save Legacy Image
+          </button>
         </div>
 
-        <button type="button" className="admin-primary-button mt-5" onClick={saveCollectionImages}>
-          Save Collection Images
-        </button>
+        <div className="admin-media-panel">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Collection Cards</p>
+              <h3 className="mt-2 font-display text-3xl text-[#18130f]">Homepage collection art</h3>
+              <p className="mt-3 text-sm leading-7 text-[#3b3228]/70">
+                Separate artwork for the Original and Inspired feature cards.
+              </p>
+            </div>
+            <p className="rounded-full border border-[#d8c09b]/40 bg-[#fbf4e9] px-4 py-2 text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/84">
+              {CATEGORY_IMAGE_DIMENSIONS}
+            </p>
+          </div>
+          <div className="mt-6 grid gap-5 md:grid-cols-2">
+            {collectionItems.map((item) => (
+              <div key={item.key} className="admin-media-card">
+                <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/78">{item.label}</p>
+                <p className="mt-1 text-sm text-[#5d4a38]/72">{item.note}</p>
+                <input
+                  className="field-input admin-media-input mt-4"
+                  placeholder={`${item.label} URL (${item.dimension})`}
+                  value={item.value}
+                  onChange={(event) => item.setValue(event.target.value)}
+                />
+                <label className="admin-action-chip admin-media-upload mt-3 cursor-pointer justify-center">
+                  <FiImage size={14} />
+                  <span className="ml-2">Upload image</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (event) => {
+                      const file = event.target.files?.[0];
+                      if (!file) return;
+                      try {
+                        const uploaded = await uploadAdminImage(file);
+                        item.setValue(uploaded.path);
+                        toast.success(`${item.label} uploaded`);
+                      } catch (error) {
+                        toast.error(error.message || `Unable to upload ${item.label.toLowerCase()}`);
+                      }
+                    }}
+                  />
+                </label>
+                <div className="admin-media-preview mt-4">
+                  {item.value ? (
+                    <img src={item.value} alt={item.label} className={`${item.ratioClassName} w-full object-cover`} />
+                  ) : (
+                    <div className={`${item.ratioClassName} flex items-center justify-center px-6 text-center text-xs uppercase tracking-[0.22em] text-[#8a6528]/64`}>
+                      Add collection artwork
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+          <button type="button" className="admin-primary-button mt-6" onClick={saveCollectionImages}>
+            Save Collection Images
+          </button>
+        </div>
       </div>
     </div>
   );

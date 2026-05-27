@@ -177,6 +177,37 @@
     box-shadow: 0 20px 60px rgba(67, 44, 16, 0.1);
   }
 
+  .admin-media-panel {
+    @apply rounded-[30px] border border-[#d3b98d]/14 bg-[linear-gradient(180deg,rgba(255,251,246,0.98),rgba(247,241,232,0.98))] p-6 text-[#18130f] sm:p-7;
+    box-shadow: 0 16px 44px rgba(67, 44, 16, 0.08);
+  }
+
+  .admin-media-card {
+    @apply rounded-[24px] border border-[#221912]/8 bg-[linear-gradient(180deg,rgba(255,255,255,0.74),rgba(255,255,255,0.54))] p-5 transition duration-300;
+  }
+
+  .admin-media-card:hover {
+    @apply border-[#c6a15b]/24 bg-white/80;
+    box-shadow: 0 10px 24px rgba(67, 44, 16, 0.06);
+  }
+
+  .admin-media-mini-card {
+    @apply rounded-[20px] border border-[#d8c09b]/34 bg-[#fbf4e9] px-5 py-4;
+  }
+
+  .admin-media-input {
+    @apply rounded-[16px] border-[#221912]/10 bg-white/60 px-4 py-3 text-[#18130f] placeholder:text-[#5d4a38]/48 focus:border-[#c6a15b]/38;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  }
+
+  .admin-media-upload {
+    @apply h-11 rounded-[16px] px-4 py-0 tracking-[0.22em];
+  }
+
+  .admin-media-preview {
+    @apply overflow-hidden rounded-[18px] border border-[#d3b98d]/18 bg-[linear-gradient(180deg,rgba(251,244,233,0.94),rgba(244,234,221,0.92))];
+  }
+
   .admin-stat-card {
     @apply rounded-[24px] border border-[#221912]/8 bg-[linear-gradient(180deg,rgba(255,255,255,0.7),rgba(255,255,255,0.46))] p-5 backdrop-blur-xl transition duration-300;
   }
@@ -237,11 +268,76 @@
   }
 
   .luxury-toast {
-    @apply relative flex min-w-[300px] max-w-[min(92vw,520px)] items-start gap-4 overflow-hidden rounded-[22px] border px-5 py-4 text-left text-[#f7f1e7] backdrop-blur-2xl;
+    @apply relative flex min-w-[260px] max-w-[min(92vw,420px)] items-start gap-3 overflow-hidden rounded-[18px] border px-4 py-3 text-left text-[#f7f1e7] backdrop-blur-2xl;
     background:
       radial-gradient(circle at top right, rgba(173, 132, 81, 0.2), transparent 28%),
       linear-gradient(135deg, rgba(18, 14, 10, 0.98), rgba(8, 7, 6, 0.98));
-    box-shadow: 0 20px 70px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 14px 42px rgba(0, 0, 0, 0.28);
+  }
+
+  .auth-stage {
+    background:
+      linear-gradient(135deg, rgba(13, 10, 8, 0.98), rgba(10, 8, 6, 0.96)),
+      radial-gradient(circle at top left, rgba(173, 132, 81, 0.2), transparent 24%);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.26);
+  }
+
+  .auth-story-panel {
+    @apply relative overflow-hidden p-6 sm:p-7 lg:p-8;
+    background:
+      radial-gradient(circle at 18% 20%, rgba(173, 132, 81, 0.2), transparent 22%),
+      radial-gradient(circle at 84% 18%, rgba(255, 255, 255, 0.06), transparent 18%),
+      linear-gradient(180deg, rgba(15, 12, 10, 0.84), rgba(8, 7, 6, 0.96));
+  }
+
+  .auth-story-glow {
+    position: absolute;
+    right: -140px;
+    top: 18%;
+    width: 320px;
+    height: 320px;
+    border-radius: 999px;
+    background: radial-gradient(circle, rgba(219, 180, 119, 0.22), transparent 68%);
+    filter: blur(4px);
+  }
+
+  .auth-form-panel {
+    @apply bg-[linear-gradient(180deg,#f7efe4,#efe4d5)] p-6 text-[#1a140f] sm:p-7 lg:p-8;
+  }
+
+  .auth-mode-switch {
+    @apply inline-flex rounded-full border border-[#d7bc94]/50 bg-white/62 p-1;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.54);
+  }
+
+  .auth-mode-button {
+    @apply rounded-full px-4 py-2 text-[11px] uppercase tracking-[0.24em] text-[#7f6240] transition duration-300;
+  }
+
+  .auth-mode-button-active {
+    @apply bg-[linear-gradient(135deg,#f2d39e,#c9974e)] text-[#1f160f];
+    box-shadow: 0 10px 24px rgba(173, 132, 81, 0.22);
+  }
+
+  .auth-input {
+    @apply w-full rounded-[18px] border border-[#d7bc94]/54 bg-white/72 px-5 py-3.5 text-sm text-[#1a140f] outline-none transition duration-300 placeholder:text-[#8d7356]/62 focus:border-[#c9974e] focus:bg-white;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  }
+
+  .auth-input-error {
+    @apply border-[#c4685f] bg-[#fff3f1] focus:border-[#c4685f];
+  }
+
+  .auth-error-text {
+    @apply text-xs text-[#b04e44];
+  }
+
+  .auth-submit-button {
+    @apply inline-flex items-center justify-center rounded-full border border-[#ad8451] bg-[linear-gradient(135deg,#f2d39e,#c9974e)] px-6 py-3.5 text-sm font-medium uppercase tracking-[0.24em] text-[#1f160f] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_rgba(173,132,81,0.24)];
+  }
+
+  .auth-submit-button:disabled {
+    @apply cursor-not-allowed opacity-70 hover:translate-y-0 hover:shadow-none;
   }
 
   .luxury-toast::after {
@@ -274,7 +370,7 @@
   }
 
   .luxury-toast-icon {
-    @apply mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border;
+    @apply mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border;
     border-color: rgba(255, 255, 255, 0.1);
     background: rgba(255, 255, 255, 0.04);
     color: #e8c88f;
@@ -293,12 +389,16 @@
   }
 
   .luxury-toast-label {
-    @apply text-[10px] uppercase tracking-[0.32em];
+    @apply text-[9px] uppercase tracking-[0.28em];
     color: rgba(229, 195, 143, 0.86);
   }
 
   .luxury-toast-message {
-    @apply mt-1 text-sm leading-6 text-[#f7f1e7];
+    @apply mt-0.5 text-sm leading-5 text-[#f7f1e7];
+  }
+
+  .luxury-toast-message-compact {
+    @apply mt-0 text-[15px] leading-6;
   }
 
   .luxury-toast-enter {

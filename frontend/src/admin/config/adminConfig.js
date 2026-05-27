@@ -9,12 +9,12 @@ export const CATEGORY_IMAGE_DIMENSIONS = "1200 x 1400 px";
 
 export const adminTabs = [
   { id: "overview", label: "Overview", icon: FiGrid },
-  { id: "images", label: "Images", icon: FiImage },
   { id: "categories", label: "Categories", icon: FiTag },
   { id: "products", label: "Products", icon: FiBox },
   { id: "users", label: "Users", icon: FiUsers },
   { id: "orders", label: "Orders", icon: FiPackage },
   { id: "reviews", label: "Reviews", icon: FiEdit3 },
+  { id: "images", label: "Media Atelier", icon: FiImage },
 ];
 
 export const defaultAdminTab = "overview";

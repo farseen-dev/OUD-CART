@@ -7,12 +7,12 @@ import { store } from "../../redux/store";
 
 function ToastIcon({ type }) {
   if (type === "success") {
-    return <FiCheckCircle size={18} />;
+    return <FiCheckCircle size={16} />;
   }
   if (type === "error") {
-    return <FiAlertCircle size={18} />;
+    return <FiAlertCircle size={16} />;
   }
-  return <FiInfo size={18} />;
+  return <FiInfo size={16} />;
 }
 
 export function AppProviders({ children }) {
@@ -48,14 +48,12 @@ export function AppProviders({ children }) {
                       {icon || <ToastIcon type={toastInstance.type} />}
                     </div>
                     <div className="min-w-0">
-                      <p className="luxury-toast-label">
-                        {toastInstance.type === "success"
-                          ? "Confirmed"
-                          : toastInstance.type === "error"
-                            ? "Attention"
-                            : "Notice"}
-                      </p>
-                      <div className="luxury-toast-message">{message}</div>
+                      {toastInstance.type === "success" || toastInstance.type === "loading" ? (
+                        <p className="luxury-toast-label">{toastInstance.type === "success" ? "Confirmed" : "Notice"}</p>
+                      ) : null}
+                      <div className={`luxury-toast-message ${toastInstance.type === "error" ? "luxury-toast-message-compact" : ""}`}>
+                        {message}
+                      </div>
                     </div>
                   </div>
                 )}

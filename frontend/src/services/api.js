@@ -6,6 +6,7 @@ export const api = axios.create({
 });
 
 let refreshPromise = null;
+const AUTH_REFRESH_BYPASS_PATHS = ["/auth/login", "/auth/register", "/auth/logout", "/auth/refresh", "/auth/forgot-password"];
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("noir-oudh-token");
@@ -20,8 +21,10 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
     const status = error?.response?.status;
+    const requestUrl = originalRequest?.url || "";
+    const shouldBypassRefresh = AUTH_REFRESH_BYPASS_PATHS.some((path) => requestUrl.includes(path));
 
-    if (!originalRequest || originalRequest._retry || status !== 401 || originalRequest.url?.includes("/auth/refresh")) {
+    if (!originalRequest || originalRequest._retry || status !== 401 || shouldBypassRefresh) {
       return Promise.reject(error);
     }
 
@@ -49,4 +52,25 @@ api.interceptors.response.use(
 
 export function extractErrorMessage(error, fallback = "Something went wrong") {
   return error?.response?.data?.message || error?.message || fallback;
+}
+
+export function extractAuthErrorMessage(error, mode = "login") {
+  const status = error?.response?.status;
+  const message = String(error?.response?.data?.message || error?.message || "").toLowerCase();
+
+  if (mode === "login" && status === 401) {
+    return "Email or password is incorrect. Please try again.";
+  }
+
+  if (mode === "register" && status === 409) {
+    return "That email is already registered. Try signing in instead.";
+  }
+
+  if (message.includes("refreshtoken") || message.includes("cannot read properties of undefined")) {
+    return mode === "register"
+      ? "We couldn't create your account right now. Please check your details and try again."
+      : "Email or password is incorrect. Please try again.";
+  }
+
+  return extractErrorMessage(error, mode === "register" ? "Unable to create your account right now" : "Unable to sign you in right now");
 }
