@@ -138,33 +138,33 @@
   }
 
   .admin-product-editor .field-input {
-    @apply border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:border-slate-300;
+    @apply border-white/10 bg-black/30 text-[#f7f1e7] placeholder:text-white/35 focus:border-[#c6a15b]/35;
     box-shadow: none;
   }
 
   .admin-product-editor .field-input option {
-    color: #111827;
-    background: #ffffff;
+    color: #f7f1e7;
+    background: #14110d;
   }
 
   .admin-product-editor .admin-inline-button {
-    @apply border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900;
+    @apply border-white/10 bg-white/[0.04] text-white/72 hover:border-[#c6a15b]/24 hover:bg-white/[0.06] hover:text-white;
   }
 
   .admin-product-editor .admin-row-card .admin-row-card {
-    @apply border-slate-200 bg-slate-50;
+    @apply border-white/10 bg-white/[0.04];
   }
 
   .admin-shell {
     background:
-      radial-gradient(circle at 10% 10%, rgba(148, 163, 184, 0.12), transparent 18%),
-      radial-gradient(circle at 90% 0%, rgba(226, 232, 240, 0.95), transparent 20%),
-      linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+      radial-gradient(circle at 14% 12%, rgba(173, 132, 81, 0.12), transparent 18%),
+      radial-gradient(circle at 84% 10%, rgba(255, 255, 255, 0.03), transparent 18%),
+      linear-gradient(180deg, #080605 0%, #0d0a08 100%);
   }
 
   .admin-sidebar-panel {
-    @apply relative overflow-hidden rounded-[28px] border border-slate-200 bg-white p-6 text-slate-900;
-    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.06);
+    @apply relative overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,14,10,0.96),rgba(9,8,7,0.98))] p-6 text-[#f7f1e7];
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
   }
 
   .admin-sidebar-panel::before {
@@ -172,14 +172,14 @@
     position: absolute;
     inset: 0;
     background:
-      radial-gradient(circle at top left, rgba(148, 163, 184, 0.08), transparent 30%),
-      linear-gradient(160deg, rgba(15, 23, 42, 0.01), transparent 42%);
+      radial-gradient(circle at top left, rgba(173, 132, 81, 0.12), transparent 30%),
+      linear-gradient(160deg, rgba(255, 255, 255, 0.02), transparent 42%);
     pointer-events: none;
   }
 
   .admin-hero-panel {
-    @apply relative overflow-hidden rounded-[28px] border border-slate-200 bg-white p-8 text-slate-900 sm:p-9;
-    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.06);
+    @apply relative overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,14,10,0.96),rgba(9,8,7,0.98))] p-8 text-[#f7f1e7] sm:p-9;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
   }
 
   .admin-hero-panel::before {
@@ -187,14 +187,14 @@
     position: absolute;
     inset: 0;
     background:
-      radial-gradient(circle at top right, rgba(226, 232, 240, 0.8), transparent 28%),
-      radial-gradient(circle at bottom left, rgba(148, 163, 184, 0.08), transparent 34%);
+      radial-gradient(circle at top right, rgba(173, 132, 81, 0.12), transparent 28%),
+      radial-gradient(circle at bottom left, rgba(255, 255, 255, 0.03), transparent 34%);
     pointer-events: none;
   }
 
   .admin-soft-panel {
-    @apply relative overflow-hidden rounded-[28px] border border-slate-200 bg-white p-6 text-slate-900;
-    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.05);
+    @apply relative overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,14,10,0.96),rgba(9,8,7,0.98))] p-6 text-[#f7f1e7];
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.26);
   }
 
   .admin-soft-panel::before {
@@ -202,31 +202,31 @@
     position: absolute;
     inset: 0;
     background:
-      radial-gradient(circle at 78% 20%, rgba(226, 232, 240, 0.7), transparent 24%),
-      linear-gradient(180deg, rgba(15, 23, 42, 0.01), transparent 36%);
+      radial-gradient(circle at 78% 20%, rgba(173, 132, 81, 0.12), transparent 24%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.015), transparent 36%);
     pointer-events: none;
   }
 
   .admin-media-panel {
-    @apply relative overflow-hidden rounded-[28px] border border-slate-200 bg-white p-6 text-slate-900 sm:p-7;
-    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.05);
+    @apply relative overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,14,10,0.96),rgba(9,8,7,0.98))] p-6 text-[#f7f1e7] sm:p-7;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.26);
   }
 
   .admin-media-card {
-    @apply rounded-[22px] border border-slate-200 bg-slate-50 p-5 transition duration-300;
+    @apply rounded-[22px] border border-white/10 bg-white/[0.04] p-5 transition duration-300;
   }
 
   .admin-media-card:hover {
-    @apply border-slate-300 bg-white;
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+    @apply border-[#c6a15b]/24 bg-white/[0.06];
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
   }
 
   .admin-media-mini-card {
-    @apply rounded-[18px] border border-slate-200 bg-slate-50 px-5 py-4;
+    @apply rounded-[18px] border border-white/10 bg-white/[0.04] px-5 py-4;
   }
 
   .admin-media-input {
-    @apply rounded-[16px] border-slate-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 focus:border-slate-300;
+    @apply rounded-[16px] border-white/10 bg-black/30 px-4 py-3 text-[#f7f1e7] placeholder:text-white/35 focus:border-[#c6a15b]/35;
     box-shadow: none;
   }
 
@@ -235,74 +235,74 @@
   }
 
   .admin-media-preview {
-    @apply overflow-hidden rounded-[18px] border border-slate-200 bg-slate-50;
+    @apply overflow-hidden rounded-[18px] border border-white/10 bg-white/[0.03];
   }
 
   .admin-stat-card {
-    @apply rounded-[22px] border border-slate-200 bg-slate-50 p-5 transition duration-300;
+    @apply rounded-[22px] border border-white/10 bg-white/[0.04] p-5 transition duration-300;
   }
 
   .admin-stat-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
   }
 
   .admin-row-card {
-    @apply rounded-[20px] border border-slate-200 bg-slate-50 p-5 transition duration-300;
+    @apply rounded-[20px] border border-white/10 bg-white/[0.04] p-5 transition duration-300;
   }
 
   .admin-row-card:hover {
-    @apply border-slate-300 bg-white;
+    @apply border-[#c6a15b]/24 bg-white/[0.06];
     transform: translateY(-1px);
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
   }
 
   .admin-action-chip {
-    @apply inline-flex h-11 items-center rounded-full border border-slate-200 bg-white px-5 text-xs uppercase tracking-[0.2em] text-slate-700 transition duration-300 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900;
+    @apply inline-flex h-11 items-center rounded-full border border-white/10 bg-white/[0.04] px-5 text-xs uppercase tracking-[0.2em] text-white/72 transition duration-300 hover:border-[#c6a15b]/24 hover:bg-white/[0.06] hover:text-white;
   }
 
   .admin-primary-button {
-    @apply inline-flex items-center justify-center rounded-full border border-slate-900 bg-slate-900 px-6 py-3 text-sm font-medium uppercase tracking-[0.2em] text-white transition duration-300 hover:-translate-y-0.5 hover:bg-slate-800 hover:shadow-[0_12px_28px_rgba(15,23,42,0.16)];
+    @apply inline-flex items-center justify-center rounded-full border border-[#c6a15b] bg-[#c6a15b] px-6 py-3 text-sm font-medium uppercase tracking-[0.2em] text-[#140f0a] transition duration-300 hover:-translate-y-0.5 hover:bg-[#d8b578] hover:shadow-[0_12px_28px_rgba(173,132,81,0.2)];
   }
 
   .admin-secondary-button {
-    @apply inline-flex items-center justify-center rounded-full border border-slate-200 bg-white px-6 py-3 text-sm uppercase tracking-[0.2em] text-slate-700 transition duration-300 hover:-translate-y-0.5 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900;
+    @apply inline-flex items-center justify-center rounded-full border border-white/10 bg-white/[0.04] px-6 py-3 text-sm uppercase tracking-[0.2em] text-white/72 transition duration-300 hover:-translate-y-0.5 hover:border-[#c6a15b]/24 hover:bg-white/[0.06] hover:text-white;
   }
 
   .admin-dark-button {
-    @apply inline-flex items-center justify-center rounded-full border border-slate-200 bg-white px-6 py-3 text-sm uppercase tracking-[0.2em] text-slate-700 transition duration-300 hover:-translate-y-0.5 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900;
+    @apply inline-flex items-center justify-center rounded-full border border-white/10 bg-white/[0.04] px-6 py-3 text-sm uppercase tracking-[0.2em] text-white/72 transition duration-300 hover:-translate-y-0.5 hover:border-[#c66d63]/32 hover:bg-[#c66d63]/10 hover:text-white;
   }
 
   .admin-danger-button {
-    @apply inline-flex h-11 items-center justify-center rounded-full border border-rose-200 bg-rose-50 px-5 text-xs uppercase tracking-[0.2em] text-rose-700 transition duration-300 hover:border-rose-300 hover:bg-rose-100 hover:text-rose-800;
+    @apply inline-flex h-11 items-center justify-center rounded-full border border-[#c66d63]/24 bg-[#c66d63]/10 px-5 text-xs uppercase tracking-[0.2em] text-[#f2c1bb] transition duration-300 hover:border-[#c66d63]/36 hover:bg-[#c66d63]/16 hover:text-white;
   }
 
   .admin-icon-button {
-    @apply inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition duration-300 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900;
+    @apply inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/55 transition duration-300 hover:border-[#c6a15b]/24 hover:bg-white/[0.06] hover:text-white;
   }
 
   .admin-editor-panel {
-    @apply rounded-[28px] border border-slate-200 bg-white p-6 text-slate-900 shadow-[0_18px_40px_rgba(15,23,42,0.06)] sm:p-7;
+    @apply rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,14,10,0.96),rgba(9,8,7,0.98))] p-6 text-[#f7f1e7] shadow-[0_18px_40px_rgba(0,0,0,0.28)] sm:p-7;
   }
 
   .admin-editor-card {
-    @apply rounded-[22px] border border-slate-200 bg-slate-50 p-5;
+    @apply rounded-[22px] border border-white/10 bg-white/[0.04] p-5;
   }
 
   .admin-inline-button {
-    @apply inline-flex items-center justify-center rounded-full border border-slate-200 bg-white px-4 py-2 text-[11px] uppercase tracking-[0.18em] text-slate-700 transition duration-300 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900;
+    @apply inline-flex items-center justify-center rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-[11px] uppercase tracking-[0.18em] text-white/72 transition duration-300 hover:border-[#c6a15b]/24 hover:bg-white/[0.06] hover:text-white;
   }
 
   .admin-shell .field-input,
   .admin-shell select.field-input,
   .admin-shell textarea.field-input {
-    @apply rounded-[16px] border-slate-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 focus:border-slate-300;
+    @apply rounded-[16px] border-white/10 bg-black/30 px-4 py-3 text-[#f7f1e7] placeholder:text-white/35 focus:border-[#c6a15b]/35;
     box-shadow: none;
   }
 
   .admin-shell select.field-input option {
-    color: #111827;
-    background: #ffffff;
+    color: #f7f1e7;
+    background: #14110d;
   }
 
   .luxury-toast-shell {

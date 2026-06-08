@@ -527,28 +527,6 @@ export function AdminDashboardPage() {
             <AdminSidebar activeTab={activeTab} setActiveTab={handleTabChange} onLogout={logout} />
 
             <div className="scrollbar-hidden min-h-0 space-y-6 overflow-y-auto pr-1">
-              <div className="admin-hero-panel">
-                <div className="flex flex-wrap items-start justify-between gap-6">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.24em] text-slate-500">Dashboard</p>
-                    <h2 className="mt-3 font-display text-5xl text-slate-900">Commerce overview</h2>
-                    <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-500">
-                      A minimal workspace for inventory, customer activity, reviews, storefront media, and fulfillment.
-                    </p>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-[18px] border border-slate-200 bg-slate-50 px-5 py-4">
-                      <p className="text-[10px] uppercase tracking-[0.2em] text-slate-500">Orders</p>
-                      <p className="mt-2 font-display text-3xl text-slate-900">{adminOrders.length}</p>
-                    </div>
-                    <div className="rounded-[18px] border border-slate-200 bg-slate-50 px-5 py-4">
-                      <p className="text-[10px] uppercase tracking-[0.2em] text-slate-500">Customers</p>
-                      <p className="mt-2 font-display text-3xl text-slate-900">{customerUsers.length}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
               {activeTab === "overview" ? (
                 <OverviewTab
                   analytics={analytics}

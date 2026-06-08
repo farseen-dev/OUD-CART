@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { toast } from "react-hot-toast";
 import { FiArrowRight, FiBarChart2, FiBox, FiDownload, FiEdit3, FiHeart, FiImage, FiPackage, FiSearch, FiUsers, FiX } from "react-icons/fi";
 import { Link } from "react-router";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
   CATEGORY_IMAGE_DIMENSIONS,
   HERO_IMAGE_DIMENSIONS,
@@ -40,9 +41,9 @@ export function OverviewTab({
                   <span className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#c6a15b]/18 bg-[#c6a15b]/12 text-[#8a6528]">
                     <Icon size={16} />
                   </span>
-                  <p className="font-display text-4xl text-[#8a6528]">{item.value}</p>
+                  <p className="font-display text-4xl text-[#f0d7a1]">{item.value}</p>
                 </div>
-                <p className="mt-4 text-xs uppercase tracking-[0.26em] text-[#5d4a38]/70">{item.label}</p>
+                <p className="mt-4 text-xs uppercase tracking-[0.26em] text-white/48">{item.label}</p>
               </div>
             );
           })}
@@ -53,16 +54,16 @@ export function OverviewTab({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Revenue Analytics</p>
-            <h3 className="mt-3 font-display text-4xl text-[#18130f]">Sales charts and revenue movement</h3>
+            <h3 className="mt-3 font-display text-4xl text-[#fff7eb]">Sales charts and revenue movement</h3>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-[20px] border border-[#d8c09b]/40 bg-[#f8f0e1] px-4 py-3">
+            <div className="rounded-[20px] border border-white/10 bg-white/[0.04] px-4 py-3">
               <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/80">Last 30 days</p>
-              <p className="mt-2 font-display text-3xl text-[#18130f]">{formatPrice(revenueAnalytics.current30DaysRevenue)}</p>
+              <p className="mt-2 font-display text-3xl text-[#fff7eb]">{formatPrice(revenueAnalytics.current30DaysRevenue)}</p>
             </div>
-            <div className="rounded-[20px] border border-[#d8c09b]/40 bg-[#f8f0e1] px-4 py-3">
+            <div className="rounded-[20px] border border-white/10 bg-white/[0.04] px-4 py-3">
               <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/80">Growth</p>
-              <p className="mt-2 font-display text-3xl text-[#18130f]">
+              <p className="mt-2 font-display text-3xl text-[#fff7eb]">
                 {revenueAnalytics.growth >= 0 ? "+" : ""}
                 {Math.round(revenueAnalytics.growth)}%
               </p>
@@ -71,31 +72,66 @@ export function OverviewTab({
         </div>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
-          <div className="rounded-[24px] border border-[#d8c09b]/32 bg-[linear-gradient(180deg,rgba(255,248,236,0.9),rgba(245,232,210,0.72))] p-5">
-            <div className="flex h-64 items-end gap-3">
-              {revenueAnalytics.months.map((month) => (
-                <div key={month.key} className="flex flex-1 flex-col items-center gap-3">
-                  <div className="flex h-full w-full items-end">
-                    <div
-                      className="w-full rounded-t-[18px] bg-[linear-gradient(180deg,#c69a5b,#8a6528)]"
-                      style={{ height: `${Math.max((month.revenue / revenueAnalytics.maxRevenue) * 100, month.revenue ? 14 : 6)}%` }}
-                    />
-                  </div>
-                  <div className="text-center">
-                    <p className="text-[10px] uppercase tracking-[0.22em] text-[#8a6528]/72">{month.label}</p>
-                    <p className="mt-1 text-xs text-[#3b3228]/70">{formatPrice(month.revenue)}</p>
-                  </div>
-                </div>
-              ))}
+          <div className="rounded-[24px] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.03))] p-5">
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart
+                  data={revenueAnalytics.months}
+                  margin={{ top: 12, right: 8, left: -24, bottom: 8 }}
+                >
+                  <defs>
+                    <linearGradient id="adminRevenueArea" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#f4dfb0" stopOpacity={0.78} />
+                      <stop offset="45%" stopColor="#c89b55" stopOpacity={0.34} />
+                      <stop offset="100%" stopColor="#8a6528" stopOpacity={0.04} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
+                  <XAxis
+                    dataKey="label"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: "rgba(247,241,231,0.52)", fontSize: 11 }}
+                  />
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: "rgba(247,241,231,0.4)", fontSize: 11 }}
+                    tickFormatter={(value) => formatPrice(value)}
+                    width={72}
+                  />
+                  <Tooltip
+                    cursor={{ stroke: "rgba(244,223,176,0.2)", strokeWidth: 1 }}
+                    contentStyle={{
+                      background: "linear-gradient(180deg, rgba(20,15,11,0.98), rgba(10,8,7,0.98))",
+                      border: "1px solid rgba(198,161,91,0.18)",
+                      borderRadius: "16px",
+                      color: "#f7f1e7",
+                      boxShadow: "0 16px 40px rgba(0,0,0,0.28)",
+                    }}
+                    labelStyle={{ color: "#e5c38f", marginBottom: 4 }}
+                    formatter={(value) => [formatPrice(value), "Revenue"]}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="revenue"
+                    stroke="#f0d7a1"
+                    strokeWidth={3}
+                    fill="url(#adminRevenueArea)"
+                    dot={{ r: 4, strokeWidth: 2, fill: "#0b0908", stroke: "#f0d7a1" }}
+                    activeDot={{ r: 5, strokeWidth: 2, fill: "#0b0908", stroke: "#f4dfb0" }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
             </div>
           </div>
 
           <div className="grid gap-4">
             {revenueAnalytics.months.slice(-3).reverse().map((month) => (
-              <div key={`${month.key}-summary`} className="rounded-[22px] border border-[#d8c09b]/32 bg-[#f8f0e1] p-5">
+              <div key={`${month.key}-summary`} className="rounded-[22px] border border-white/10 bg-white/[0.04] p-5">
                 <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/72">{month.label}</p>
-                <p className="mt-2 font-display text-3xl text-[#18130f]">{formatPrice(month.revenue)}</p>
-                <p className="mt-2 text-sm text-[#3b3228]/68">{month.orders} orders completed</p>
+                <p className="mt-2 font-display text-3xl text-[#fff7eb]">{formatPrice(month.revenue)}</p>
+                <p className="mt-2 text-sm text-white/58">{month.orders} orders completed</p>
               </div>
             ))}
           </div>
@@ -104,30 +140,30 @@ export function OverviewTab({
 
       <div className="admin-soft-panel">
         <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Orders Summary</p>
-        <h3 className="mt-3 font-display text-4xl text-[#18130f]">Fulfillment snapshot</h3>
+        <h3 className="mt-3 font-display text-4xl text-[#fff7eb]">Fulfillment snapshot</h3>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           {orderStatuses.map((status) => (
             <div key={status} className="admin-row-card flex items-center justify-between p-4">
-              <span className="text-sm uppercase tracking-[0.18em] text-[#30271f]">{formatStatusLabel(status)}</span>
+              <span className="text-sm uppercase tracking-[0.18em] text-white/72">{formatStatusLabel(status)}</span>
               <span className="font-display text-2xl text-[#8a6528]">{ordersSummary.counts[status] || 0}</span>
             </div>
           ))}
         </div>
         <div className="mt-5 grid gap-4 md:grid-cols-2">
-          <div className="rounded-[22px] border border-[#d8c09b]/32 bg-[#f8f0e1] p-5">
+          <div className="rounded-[22px] border border-white/10 bg-white/[0.04] p-5">
             <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/72">Average order value</p>
-            <p className="mt-2 font-display text-3xl text-[#18130f]">{formatPrice(ordersSummary.averageOrderValue)}</p>
+            <p className="mt-2 font-display text-3xl text-[#fff7eb]">{formatPrice(ordersSummary.averageOrderValue)}</p>
           </div>
-          <div className="rounded-[22px] border border-[#d8c09b]/32 bg-[#f8f0e1] p-5">
+          <div className="rounded-[22px] border border-white/10 bg-white/[0.04] p-5">
             <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/72">Units sold</p>
-            <p className="mt-2 font-display text-3xl text-[#18130f]">{ordersSummary.totalUnits}</p>
+            <p className="mt-2 font-display text-3xl text-[#fff7eb]">{ordersSummary.totalUnits}</p>
           </div>
         </div>
       </div>
 
       <div className="admin-soft-panel">
         <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">User Statistics</p>
-        <h3 className="mt-3 font-display text-4xl text-[#18130f]">Customer activity</h3>
+        <h3 className="mt-3 font-display text-4xl text-[#fff7eb]">Customer activity</h3>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           {[
             { label: "Total users", value: userStatistics.totalCustomers },
@@ -135,9 +171,9 @@ export function OverviewTab({
             { label: "Repeat customers", value: userStatistics.repeatCustomers },
             { label: "Repeat rate", value: `${userStatistics.repeatRate}%` },
           ].map((item) => (
-            <div key={item.label} className="rounded-[22px] border border-[#d8c09b]/32 bg-[#f8f0e1] p-5">
+            <div key={item.label} className="rounded-[22px] border border-white/10 bg-white/[0.04] p-5">
               <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/72">{item.label}</p>
-              <p className="mt-2 font-display text-3xl text-[#18130f]">{item.value}</p>
+              <p className="mt-2 font-display text-3xl text-[#fff7eb]">{item.value}</p>
             </div>
           ))}
         </div>
@@ -147,13 +183,13 @@ export function OverviewTab({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Top-Selling Perfumes</p>
-            <h3 className="mt-3 font-display text-4xl text-[#18130f]">Best performing fragrances</h3>
+            <h3 className="mt-3 font-display text-4xl text-[#fff7eb]">Best performing fragrances</h3>
           </div>
         </div>
         <div className="mt-6 grid gap-4 lg:grid-cols-5">
           {topSellingPerfumes.map((product, index) => (
             <div key={product.key} className="admin-row-card overflow-hidden p-0">
-              <div className="aspect-[4/5] overflow-hidden bg-[#ead9bb]">
+              <div className="aspect-[4/5] overflow-hidden bg-white/[0.04]">
                 {product.image ? (
                   <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
                 ) : (
@@ -164,33 +200,33 @@ export function OverviewTab({
               </div>
               <div className="p-4">
                 <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/72">#{index + 1} top seller</p>
-                <h4 className="mt-2 font-display text-2xl text-[#18130f]">{product.name}</h4>
-                <p className="mt-3 text-sm text-[#3b3228]/68">{product.unitsSold} units sold</p>
+                <h4 className="mt-2 font-display text-2xl text-[#fff7eb]">{product.name}</h4>
+                <p className="mt-3 text-sm text-white/58">{product.unitsSold} units sold</p>
                 <p className="mt-1 text-sm text-[#8a6528]">{formatPrice(product.revenue)} revenue</p>
               </div>
             </div>
           ))}
-          {!topSellingPerfumes.length ? <p className="text-sm text-[#3b3228]/65">No product sales data available yet.</p> : null}
+          {!topSellingPerfumes.length ? <p className="text-sm text-white/55">No product sales data available yet.</p> : null}
         </div>
       </div>
 
       <div className="admin-soft-panel">
         <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Catalog Health</p>
-        <h3 className="mt-3 font-display text-4xl text-[#18130f]">Low Stock</h3>
+        <h3 className="mt-3 font-display text-4xl text-[#fff7eb]">Low Stock</h3>
         <div className="mt-5 space-y-3">
           {lowStockProducts.slice(0, 5).map((product) => (
             <div key={product._id} className="admin-row-card flex items-center justify-between p-4">
-              <span className="text-sm text-[#30271f]">{product.name}</span>
+              <span className="text-sm text-white/72">{product.name}</span>
               <span className="text-sm text-[#8a6528]">{product.stock} left</span>
             </div>
           ))}
-          {!lowStockProducts.length ? <p className="text-sm text-[#3b3228]/65">No low stock products right now.</p> : null}
+          {!lowStockProducts.length ? <p className="text-sm text-white/55">No low stock products right now.</p> : null}
         </div>
       </div>
 
       <div className="admin-soft-panel">
         <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Quick Actions</p>
-        <h3 className="mt-3 font-display text-4xl text-[#18130f]">Admin Flow</h3>
+        <h3 className="mt-3 font-display text-4xl text-[#fff7eb]">Admin Flow</h3>
         <div className="mt-5 grid gap-3">
           <Link to="/admin/products/new?tab=products" className="admin-primary-button justify-center">
             Create Product
@@ -246,23 +282,23 @@ export function ImagesTab({
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Media Atelier</p>
-            <h3 className="mt-3 font-display text-4xl text-[#18130f]">Calmer visual management</h3>
-            <p className="mt-4 max-w-3xl text-sm leading-7 text-[#3b3228]/72">
+            <h3 className="mt-3 font-display text-4xl text-[#fff7eb]">Calmer visual management</h3>
+            <p className="mt-4 max-w-3xl text-sm leading-7 text-white/62">
               Update hero slides and homepage artwork from a cleaner layout with more space between controls and previews.
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-3 lg:min-w-[420px]">
             <div className="admin-media-mini-card">
               <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/78">Hero Slides</p>
-              <p className="mt-3 font-display text-3xl text-[#18130f]">{heroSlides.length}</p>
+              <p className="mt-3 font-display text-3xl text-[#fff7eb]">{heroSlides.length}</p>
             </div>
             <div className="admin-media-mini-card">
               <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/78">Legacy Panel</p>
-              <p className="mt-3 text-sm font-medium text-[#3b3228]">{legacySectionImage ? "Ready" : "Missing"}</p>
+              <p className="mt-3 text-sm font-medium text-white/72">{legacySectionImage ? "Ready" : "Missing"}</p>
             </div>
             <div className="admin-media-mini-card">
               <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/78">Collections</p>
-              <p className="mt-3 text-sm font-medium text-[#3b3228]">
+              <p className="mt-3 text-sm font-medium text-white/72">
                 {[originalCollectionImage, inspiredCollectionImage].filter(Boolean).length}/2 linked
               </p>
             </div>
@@ -274,12 +310,12 @@ export function ImagesTab({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Homepage Hero</p>
-            <h3 className="mt-2 font-display text-3xl text-[#18130f]">Hero slider scenes</h3>
-            <p className="mt-3 max-w-2xl text-sm leading-7 text-[#3b3228]/70">
+            <h3 className="mt-2 font-display text-3xl text-[#fff7eb]">Hero slider scenes</h3>
+            <p className="mt-3 max-w-2xl text-sm leading-7 text-white/62">
               Add up to 4 slides. Each one supports copy plus a dedicated visual for the storefront landing sequence.
             </p>
           </div>
-          <p className="rounded-full border border-[#d8c09b]/40 bg-[#fbf4e9] px-4 py-2 text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/84">
+          <p className="rounded-full border border-[#c6a15b]/26 bg-[#c6a15b]/10 px-4 py-2 text-[10px] uppercase tracking-[0.24em] text-[#e5c38f]">
             Recommended: {HERO_IMAGE_DIMENSIONS}
           </p>
         </div>
@@ -290,11 +326,11 @@ export function ImagesTab({
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/78">Slide {index + 1}</p>
-                  <p className="mt-1 text-sm text-[#5d4a38]/72">Headline, support line, and art direction.</p>
+                  <p className="mt-1 text-sm text-white/50">Headline, support line, and art direction.</p>
                 </div>
                 <button
                   type="button"
-                  className="admin-inline-button border-[#221912]/10 bg-white/42 text-[#43362a] hover:border-[#c6a15b]/40 hover:bg-white/78 hover:text-[#18130f]"
+                  className="admin-inline-button"
                   onClick={() =>
                     setHeroSlides((current) => (current.length > 1 ? current.filter((_, itemIndex) => itemIndex !== index) : current))
                   }
@@ -372,7 +408,7 @@ export function ImagesTab({
                   {slide.image ? (
                     <img src={slide.image} alt={slide.title || `Hero slide ${index + 1}`} className="aspect-[4/5] w-full object-cover" />
                   ) : (
-                    <div className="flex aspect-[4/5] items-center justify-center px-6 text-center text-xs uppercase tracking-[0.22em] text-[#8a6528]/64">
+                    <div className="flex aspect-[4/5] items-center justify-center px-6 text-center text-xs uppercase tracking-[0.22em] text-white/45">
                       Preview appears here
                     </div>
                   )}
@@ -406,12 +442,12 @@ export function ImagesTab({
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Newsletter / Legacy</p>
-              <h3 className="mt-2 font-display text-3xl text-[#18130f]">Storytelling visual</h3>
-              <p className="mt-3 text-sm leading-7 text-[#3b3228]/70">
+              <h3 className="mt-2 font-display text-3xl text-[#fff7eb]">Storytelling visual</h3>
+              <p className="mt-3 text-sm leading-7 text-white/62">
                 Used beside the legacy section on the homepage.
               </p>
             </div>
-            <p className="rounded-full border border-[#d8c09b]/40 bg-[#fbf4e9] px-4 py-2 text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/84">
+            <p className="rounded-full border border-[#c6a15b]/26 bg-[#c6a15b]/10 px-4 py-2 text-[10px] uppercase tracking-[0.24em] text-[#e5c38f]">
               {NEWSLETTER_IMAGE_DIMENSIONS}
             </p>
           </div>
@@ -446,7 +482,7 @@ export function ImagesTab({
               {legacySectionImage ? (
                 <img src={legacySectionImage} alt="Legacy section preview" className="aspect-[16/10] w-full object-cover" />
               ) : (
-                <div className="flex aspect-[16/10] items-center justify-center px-6 text-center text-xs uppercase tracking-[0.22em] text-[#8a6528]/64">
+                <div className="flex aspect-[16/10] items-center justify-center px-6 text-center text-xs uppercase tracking-[0.22em] text-white/45">
                   Add a legacy section image
                 </div>
               )}
@@ -461,12 +497,12 @@ export function ImagesTab({
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Collection Cards</p>
-              <h3 className="mt-2 font-display text-3xl text-[#18130f]">Homepage collection art</h3>
-              <p className="mt-3 text-sm leading-7 text-[#3b3228]/70">
+              <h3 className="mt-2 font-display text-3xl text-[#fff7eb]">Homepage collection art</h3>
+              <p className="mt-3 text-sm leading-7 text-white/62">
                 Separate artwork for the Original and Inspired feature cards.
               </p>
             </div>
-            <p className="rounded-full border border-[#d8c09b]/40 bg-[#fbf4e9] px-4 py-2 text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/84">
+            <p className="rounded-full border border-[#c6a15b]/26 bg-[#c6a15b]/10 px-4 py-2 text-[10px] uppercase tracking-[0.24em] text-[#e5c38f]">
               {CATEGORY_IMAGE_DIMENSIONS}
             </p>
           </div>
@@ -474,7 +510,7 @@ export function ImagesTab({
             {collectionItems.map((item) => (
               <div key={item.key} className="admin-media-card">
                 <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/78">{item.label}</p>
-                <p className="mt-1 text-sm text-[#5d4a38]/72">{item.note}</p>
+                <p className="mt-1 text-sm text-white/50">{item.note}</p>
                 <input
                   className="field-input admin-media-input mt-4"
                   placeholder={`${item.label} URL (${item.dimension})`}
@@ -505,7 +541,7 @@ export function ImagesTab({
                   {item.value ? (
                     <img src={item.value} alt={item.label} className={`${item.ratioClassName} w-full object-cover`} />
                   ) : (
-                    <div className={`${item.ratioClassName} flex items-center justify-center px-6 text-center text-xs uppercase tracking-[0.22em] text-[#8a6528]/64`}>
+                    <div className={`${item.ratioClassName} flex items-center justify-center px-6 text-center text-xs uppercase tracking-[0.22em] text-white/45`}>
                       Add collection artwork
                     </div>
                   )}
@@ -567,7 +603,7 @@ export function CategoriesTab({
         <div className="mb-5 flex items-center justify-between gap-4">
           <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Category List</p>
           <div className="flex items-center gap-3">
-            <h3 className="mt-2 font-display text-4xl text-[#18130f]">Manage Categories</h3>
+            <h3 className="mt-2 font-display text-4xl text-[#fff7eb]">Manage Categories</h3>
             <button type="button" className="admin-primary-button" onClick={openCreateModal}>
               Create Category
             </button>
@@ -579,11 +615,11 @@ export function CategoriesTab({
             <div key={item._id} className="admin-row-card grid gap-4 p-4 lg:grid-cols-[96px_1fr_auto]">
               <img src={item.image || "https://placehold.co/320x400/18130f/f7f0e4?text=Category"} alt={item.name} className="h-24 w-24 rounded-[18px] object-cover" />
               <div>
-                <h4 className="font-display text-3xl text-[#18130f]">{item.name}</h4>
-                <p className="mt-2 text-sm text-[#3b3228]/68">
+                <h4 className="font-display text-3xl text-[#fff7eb]">{item.name}</h4>
+                <p className="mt-2 text-sm text-white/58">
                   {item.productType} • sort {Number(item.sortOrder || 0)} • {item.featured ? "featured" : "standard"}
                 </p>
-                {item.description ? <p className="mt-2 text-sm text-[#3b3228]/68">{item.description}</p> : null}
+                {item.description ? <p className="mt-2 text-sm text-white/58">{item.description}</p> : null}
               </div>
               <div className="flex flex-wrap gap-3">
                 <button
@@ -614,21 +650,21 @@ export function CategoriesTab({
               </div>
             </div>
           ))}
-          {!categories.length ? <p className="text-sm text-[#3b3228]/65">No categories created yet.</p> : null}
+          {!categories.length ? <p className="text-sm text-white/55">No categories created yet.</p> : null}
         </div>
       </div>
 
       {isEditorOpen ? (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 px-4 py-6" onClick={closeEditorModal}>
           <div
-            className="flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-[34px] border border-[#d3b98d]/14 bg-[linear-gradient(180deg,rgba(255,251,246,0.97),rgba(243,236,226,0.99))] p-5 text-[#18130f] shadow-[0_24px_70px_rgba(67,44,16,0.16)] sm:p-6"
+            className="flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-[34px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,14,10,0.98),rgba(9,8,7,0.99))] p-5 text-[#f7f1e7] shadow-[0_24px_70px_rgba(0,0,0,0.34)] sm:p-6"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-6 flex shrink-0 items-start justify-between gap-4">
               <div>
                 <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Category Editor</p>
-                <h3 className="mt-3 font-display text-4xl text-[#18130f]">{editingCategoryId ? "Edit Category" : "Create Category"}</h3>
-                <p className="mt-2 text-sm text-[#5d4a38]/75">Create or update category details, image, sorting, and storefront visibility.</p>
+                <h3 className="mt-3 font-display text-4xl text-[#fff7eb]">{editingCategoryId ? "Edit Category" : "Create Category"}</h3>
+                <p className="mt-2 text-sm text-white/58">Create or update category details, image, sorting, and storefront visibility.</p>
               </div>
               <button
                 type="button"
@@ -669,7 +705,7 @@ export function CategoriesTab({
                   </div>
 
                   <div className="mt-4 flex flex-wrap gap-3">
-                    <label className="inline-flex items-center gap-3 rounded-full border border-[#221912]/10 bg-white/58 px-4 py-2 text-sm text-[#2f2419] transition duration-300 hover:border-[#c6a15b]/30 hover:bg-white/84">
+                    <label className="inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-sm text-white/72 transition duration-300 hover:border-[#c6a15b]/30 hover:bg-white/[0.08]">
                       <input
                         type="checkbox"
                         checked={categoryForm.featured}
@@ -690,7 +726,7 @@ export function CategoriesTab({
 
                 <div className="admin-row-card">
                   <p className="text-xs uppercase tracking-[0.24em] text-[#c6a15b]">Category Image</p>
-                  <p className="mt-2 text-sm text-[#5d4a38]/75">Recommended upload size: {CATEGORY_IMAGE_DIMENSIONS}</p>
+                  <p className="mt-2 text-sm text-white/58">Recommended upload size: {CATEGORY_IMAGE_DIMENSIONS}</p>
                   <div className="mt-4 grid gap-4 md:grid-cols-[1fr_auto]">
                     <input
                       className="field-input"
@@ -721,7 +757,7 @@ export function CategoriesTab({
                   </div>
 
                   {categoryForm.image ? (
-                    <div className="mt-4 max-w-sm overflow-hidden rounded-[18px] border border-[#d3b98d]/20 bg-[linear-gradient(180deg,rgba(255,255,255,0.72),rgba(255,255,255,0.48))] shadow-[0_12px_28px_rgba(67,44,16,0.08)]">
+                    <div className="mt-4 max-w-sm overflow-hidden rounded-[18px] border border-white/10 bg-white/[0.04] shadow-[0_12px_28px_rgba(0,0,0,0.18)]">
                       <img src={categoryForm.image} alt={categoryForm.name || "Category preview"} className="aspect-[5/6] w-full object-cover" />
                     </div>
                   ) : null}
@@ -840,7 +876,7 @@ export function ProductsTab({ products, setSelectedProduct, deleteProduct }) {
       <img src={item.image} alt={item.name} className="h-24 w-24 rounded-[18px] object-cover" />
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <h4 className="font-display text-3xl text-[#18130f]">{item.name}</h4>
+          <h4 className="font-display text-3xl text-[#fff7eb]">{item.name}</h4>
           <span className="rounded-full border border-[#c6a15b]/18 bg-[#c6a15b]/10 px-3 py-1 text-[10px] uppercase tracking-[0.22em] text-[#8a6528]">
             {item.productType === "inspired" ? "Inspired" : "Original"}
           </span>
@@ -850,14 +886,14 @@ export function ProductsTab({ products, setSelectedProduct, deleteProduct }) {
             </span>
           ) : null}
         </div>
-        <p className="mt-2 text-sm text-[#3b3228]/68">
+        <p className="mt-2 text-sm text-white/58">
           {item.brand} • {item.sku || "No SKU"} • {item.category || "Uncategorized"}
         </p>
         <div className="mt-3 flex flex-wrap gap-4 text-sm">
           <span className="text-[#8a6528]">{formatPrice(item.price)}</span>
-          <span className="text-[#3b3228]/68">{Number(item.stock || 0)} in stock</span>
+          <span className="text-white/58">{Number(item.stock || 0)} in stock</span>
         </div>
-        <p className="mt-2 text-xs uppercase tracking-[0.22em] text-[#3b3228]/52">Click card to view sales and stock</p>
+        <p className="mt-2 text-xs uppercase tracking-[0.22em] text-white/42">Click card to view sales and stock</p>
       </div>
       <div className="flex gap-3">
         <Link
@@ -892,7 +928,7 @@ export function ProductsTab({ products, setSelectedProduct, deleteProduct }) {
       <div className="mb-5 flex items-center justify-between gap-4">
         <div>
           <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Products</p>
-          <h3 className="mt-2 font-display text-4xl text-[#18130f]">Catalog List</h3>
+          <h3 className="mt-2 font-display text-4xl text-[#fff7eb]">Catalog List</h3>
         </div>
         <Link to="/admin/products/new?tab=products" className="admin-primary-button justify-center">
           Create Product
@@ -907,7 +943,7 @@ export function ProductsTab({ products, setSelectedProduct, deleteProduct }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search name, SKU, brand, category"
-            className="w-full bg-transparent text-sm text-[#18130f] outline-none placeholder:text-[#5d4a38]/55"
+            className="w-full bg-transparent text-sm text-[#fff7eb] outline-none placeholder:text-white/35"
           />
         </label>
 
@@ -936,17 +972,17 @@ export function ProductsTab({ products, setSelectedProduct, deleteProduct }) {
       </div>
 
       <div className="mb-6 grid gap-4 md:grid-cols-3">
-        <div className="rounded-[22px] border border-[#d8c09b]/32 bg-[#f8f0e1] p-5">
+        <div className="rounded-[22px] border border-white/10 bg-white/[0.04] p-5">
           <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/72">Visible products</p>
-          <p className="mt-2 font-display text-3xl text-[#18130f]">{filteredProducts.length}</p>
+          <p className="mt-2 font-display text-3xl text-[#fff7eb]">{filteredProducts.length}</p>
         </div>
-        <div className="rounded-[22px] border border-[#d8c09b]/32 bg-[#f8f0e1] p-5">
+        <div className="rounded-[22px] border border-white/10 bg-white/[0.04] p-5">
           <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/72">Original section</p>
-          <p className="mt-2 font-display text-3xl text-[#18130f]">{originalProducts.length}</p>
+          <p className="mt-2 font-display text-3xl text-[#fff7eb]">{originalProducts.length}</p>
         </div>
-        <div className="rounded-[22px] border border-[#d8c09b]/32 bg-[#f8f0e1] p-5">
+        <div className="rounded-[22px] border border-white/10 bg-white/[0.04] p-5">
           <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/72">Inspired section</p>
-          <p className="mt-2 font-display text-3xl text-[#18130f]">{inspiredProducts.length}</p>
+          <p className="mt-2 font-display text-3xl text-[#fff7eb]">{inspiredProducts.length}</p>
         </div>
       </div>
 
@@ -955,13 +991,13 @@ export function ProductsTab({ products, setSelectedProduct, deleteProduct }) {
           <div className="mb-4 flex items-end justify-between gap-4">
             <div>
               <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Original</p>
-              <h4 className="mt-2 font-display text-3xl text-[#18130f]">Original Catalog</h4>
+              <h4 className="mt-2 font-display text-3xl text-[#fff7eb]">Original Catalog</h4>
             </div>
-            <p className="text-sm text-[#5d4a38]/68">{originalProducts.length} items</p>
+            <p className="text-sm text-white/50">{originalProducts.length} items</p>
           </div>
           <div className="space-y-4">
             {originalProducts.length ? originalProducts.map(renderProductCard) : (
-              <div className="admin-row-card p-5 text-sm text-[#5d4a38]/68">
+              <div className="admin-row-card p-5 text-sm text-white/50">
                 No original products match the current search or filters.
               </div>
             )}
@@ -972,13 +1008,13 @@ export function ProductsTab({ products, setSelectedProduct, deleteProduct }) {
           <div className="mb-4 flex items-end justify-between gap-4">
             <div>
               <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Inspired</p>
-              <h4 className="mt-2 font-display text-3xl text-[#18130f]">Inspired Catalog</h4>
+              <h4 className="mt-2 font-display text-3xl text-[#fff7eb]">Inspired Catalog</h4>
             </div>
-            <p className="text-sm text-[#5d4a38]/68">{inspiredProducts.length} items</p>
+            <p className="text-sm text-white/50">{inspiredProducts.length} items</p>
           </div>
           <div className="space-y-4">
             {inspiredProducts.length ? inspiredProducts.map(renderProductCard) : (
-              <div className="admin-row-card p-5 text-sm text-[#5d4a38]/68">
+              <div className="admin-row-card p-5 text-sm text-white/50">
                 No inspired products match the current search or filters.
               </div>
             )}
@@ -994,19 +1030,19 @@ export function UsersTab({ customerUsers, openUserSummary, loadingUserId, toggle
     <div className="admin-soft-panel">
       <div className="mb-5">
         <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Customers</p>
-        <h3 className="mt-2 font-display text-4xl text-[#18130f]">Manage Customers</h3>
+        <h3 className="mt-2 font-display text-4xl text-[#fff7eb]">Manage Customers</h3>
       </div>
       <div className="space-y-4">
         {customerUsers.map((user) => (
           <div key={user._id} className="admin-row-card grid gap-4 lg:grid-cols-[1fr_auto] lg:items-center">
             <div>
               <div className="flex flex-wrap items-center gap-3">
-                <h4 className="font-display text-3xl text-[#18130f]">{user.name}</h4>
+                <h4 className="font-display text-3xl text-[#fff7eb]">{user.name}</h4>
                 <span className={`rounded-full px-3 py-1 text-[10px] uppercase tracking-[0.22em] ${user.isBlocked ? "border border-[#7a1d1d]/20 bg-[#7a1d1d]/10 text-[#8b2323]" : "border border-[#c6a15b]/20 bg-[#c6a15b]/10 text-[#8a6528]"}`}>
                   {user.isBlocked ? "Blocked" : "Active"}
                 </span>
               </div>
-              <p className="mt-2 text-sm text-[#3b3228]/68">{user.email}</p>
+              <p className="mt-2 text-sm text-white/58">{user.email}</p>
             </div>
             <div className="flex flex-wrap gap-3">
               <button type="button" className="admin-action-chip" onClick={() => openUserSummary(user._id)}>
@@ -1042,17 +1078,17 @@ export function OrdersTab({ adminOrders, ordersSummary, setSelectedOrder, downlo
     <div className="admin-soft-panel">
       <div className="mb-5">
         <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Orders</p>
-        <h3 className="mt-2 font-display text-4xl text-[#18130f]">Order Management</h3>
+        <h3 className="mt-2 font-display text-4xl text-[#fff7eb]">Order Management</h3>
       </div>
       <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-[22px] border border-[#d8c09b]/32 bg-[#f8f0e1] p-5">
+        <div className="rounded-[22px] border border-white/10 bg-white/[0.04] p-5">
           <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/72">Capabilities</p>
-          <p className="mt-2 text-sm text-[#3b3228]/68">View orders, update status, print invoices, shipping tracking, and refund management.</p>
+          <p className="mt-2 text-sm text-white/58">View orders, update status, print invoices, shipping tracking, and refund management.</p>
         </div>
         {orderStatuses.slice(0, 3).map((status) => (
-          <div key={status} className="rounded-[22px] border border-[#d8c09b]/32 bg-[#f8f0e1] p-5">
+          <div key={status} className="rounded-[22px] border border-white/10 bg-white/[0.04] p-5">
             <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/72">{formatStatusLabel(status)}</p>
-            <p className="mt-2 font-display text-3xl text-[#18130f]">{ordersSummary.counts[status] || 0}</p>
+            <p className="mt-2 font-display text-3xl text-[#fff7eb]">{ordersSummary.counts[status] || 0}</p>
           </div>
         ))}
       </div>
@@ -1065,9 +1101,9 @@ export function OrdersTab({ adminOrders, ordersSummary, setSelectedOrder, downlo
           >
             <div>
               <p className="text-xs uppercase tracking-[0.24em] text-[#a8854d]">{order._id}</p>
-              <h4 className="mt-2 font-display text-3xl text-[#18130f]">{order.user?.name || order.shippingAddress?.name}</h4>
-              <p className="mt-2 text-sm text-[#3b3228]/68">{formatPrice(order.totalAmount || 0)} • {order.orderStatus}</p>
-              {order.trackingNumber ? <p className="mt-2 text-xs uppercase tracking-[0.22em] text-[#3b3228]/52">Tracking: {order.trackingNumber}</p> : null}
+              <h4 className="mt-2 font-display text-3xl text-[#fff7eb]">{order.user?.name || order.shippingAddress?.name}</h4>
+              <p className="mt-2 text-sm text-white/58">{formatPrice(order.totalAmount || 0)} • {order.orderStatus}</p>
+              {order.trackingNumber ? <p className="mt-2 text-xs uppercase tracking-[0.22em] text-white/42">Tracking: {order.trackingNumber}</p> : null}
               <p className="mt-2 text-xs uppercase tracking-[0.22em] text-[#8a6528]/75">Refund: {formatStatusLabel(order.refundStatus || "none")}</p>
             </div>
             <button
@@ -1093,20 +1129,20 @@ export function ReviewsTab({ adminReviews, handleReviewApproval, handleDeleteRev
     <div className="admin-soft-panel">
       <div className="mb-5">
         <p className="text-xs uppercase tracking-[0.3em] text-[#a8854d]">Reviews</p>
-        <h3 className="mt-2 font-display text-4xl text-[#18130f]">Review Management</h3>
+        <h3 className="mt-2 font-display text-4xl text-[#fff7eb]">Review Management</h3>
       </div>
       <div className="mb-6 grid gap-3 md:grid-cols-3">
-        <div className="rounded-[22px] border border-[#d8c09b]/32 bg-[#f8f0e1] p-5">
+        <div className="rounded-[22px] border border-white/10 bg-white/[0.04] p-5">
           <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/72">Pending approval</p>
-          <p className="mt-2 font-display text-3xl text-[#18130f]">{adminReviews.filter((review) => review.approvalStatus !== "approved").length}</p>
+          <p className="mt-2 font-display text-3xl text-[#fff7eb]">{adminReviews.filter((review) => review.approvalStatus !== "approved").length}</p>
         </div>
-        <div className="rounded-[22px] border border-[#d8c09b]/32 bg-[#f8f0e1] p-5">
+        <div className="rounded-[22px] border border-white/10 bg-white/[0.04] p-5">
           <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/72">Approved reviews</p>
-          <p className="mt-2 font-display text-3xl text-[#18130f]">{adminReviews.filter((review) => review.approvalStatus === "approved").length}</p>
+          <p className="mt-2 font-display text-3xl text-[#fff7eb]">{adminReviews.filter((review) => review.approvalStatus === "approved").length}</p>
         </div>
-        <div className="rounded-[22px] border border-[#d8c09b]/32 bg-[#f8f0e1] p-5">
+        <div className="rounded-[22px] border border-white/10 bg-white/[0.04] p-5">
           <p className="text-[10px] uppercase tracking-[0.24em] text-[#8a6528]/72">Moderation</p>
-          <p className="mt-2 text-sm text-[#3b3228]/68">Approve genuine reviews and delete spam before they appear publicly.</p>
+          <p className="mt-2 text-sm text-white/58">Approve genuine reviews and delete spam before they appear publicly.</p>
         </div>
       </div>
       <div className="space-y-4">
@@ -1114,15 +1150,15 @@ export function ReviewsTab({ adminReviews, handleReviewApproval, handleDeleteRev
           <div key={review._id} className="admin-row-card grid gap-4 lg:grid-cols-[1fr_auto] lg:items-center">
             <div>
               <div className="flex flex-wrap items-center gap-3">
-                <h4 className="font-display text-3xl text-[#18130f]">{review.title || "Customer review"}</h4>
+                <h4 className="font-display text-3xl text-[#fff7eb]">{review.title || "Customer review"}</h4>
                 <span className={`rounded-full px-3 py-1 text-[10px] uppercase tracking-[0.22em] ${review.approvalStatus === "approved" ? "border border-[#c6a15b]/20 bg-[#c6a15b]/10 text-[#8a6528]" : "border border-[#7f622f]/20 bg-[#7f622f]/10 text-[#6e4f1a]"}`}>
                   {formatStatusLabel(review.approvalStatus || "pending")}
                 </span>
               </div>
-              <p className="mt-2 text-sm text-[#3b3228]/68">
+              <p className="mt-2 text-sm text-white/58">
                 {(review.user?.name || "Customer")} • {review.product?.title || review.product?.name || "Product"} • {review.rating}/5
               </p>
-              <p className="mt-3 text-sm leading-7 text-[#3b3228]/74">{review.comment}</p>
+              <p className="mt-3 text-sm leading-7 text-white/62">{review.comment}</p>
             </div>
             <div className="flex flex-wrap gap-3">
               <button
@@ -1144,7 +1180,7 @@ export function ReviewsTab({ adminReviews, handleReviewApproval, handleDeleteRev
             </div>
           </div>
         ))}
-        {!adminReviews.length ? <p className="text-sm text-[#3b3228]/65">No reviews available for moderation yet.</p> : null}
+        {!adminReviews.length ? <p className="text-sm text-white/55">No reviews available for moderation yet.</p> : null}
       </div>
     </div>
   );
